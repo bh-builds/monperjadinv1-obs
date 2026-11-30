@@ -22,10 +22,10 @@
         <p>Pilih tampilan harian, mingguan, atau bulanan untuk memantau jadwal perjalanan dinas pegawai</p>
       </div>
       <div class="header-actions">
-        <a class="back-btn" href="https://bh-builds.github.io/monperjadin/">
+        <a class="back-btn" href="./index.html">
           <span>🏠</span> Kembali
         </a>
-        <button class="refresh-btn" onclick="fetchSheetData()">
+        <button type="button" class="refresh-btn" id="refreshBtn" onclick="fetchSheetData()">
           <span>↻</span> Refresh Data
         </button>
       </div>
@@ -56,19 +56,17 @@
     </div>
 
     <div class="controls">
-      <!-- Kolom Kiri: Pencarian -->
       <div class="controls-search-col">
         <div class="search-box">
           <span class="search-icon">🔍</span>
-          <input type="text" id="searchInput" placeholder="Cari Nama, NIP, atau Tujuan..." oninput="handleSearch()">
-          <button class="clear-search" id="clearSearchBtn" onclick="clearSearch()" title="Hapus pencarian">&times;</button>
+          <input type="search" id="searchInput" placeholder="Cari Nama, NIP, atau Tujuan..." oninput="handleSearch()">
+          <button type="button" class="clear-search" id="clearSearchBtn" onclick="clearSearch()" title="Hapus pencarian">&times;</button>
         </div>
       </div>
 
-      <!-- Kolom Kanan: Mode Tampilan, Filter Tujuan & Navigasi Periode -->
       <div class="controls-right">
         <div class="control-group">
-          <span class="control-label">Tampilan</span>
+          <label class="control-label" for="viewModeSelect">Tampilan</label>
           <select id="viewModeSelect" onchange="onViewModeChange()">
             <option value="daily" selected>Harian (Daily)</option>
             <option value="weekly">Mingguan (Weekly)</option>
@@ -79,7 +77,7 @@
         <div class="control-divider"></div>
 
         <div class="control-group">
-          <span class="control-label">Tujuan</span>
+          <label class="control-label" for="lokusFilter">Tujuan</label>
           <select id="lokusFilter" onchange="renderView()">
             <option value="">Semua Tujuan</option>
           </select>
@@ -89,27 +87,25 @@
 
         <div class="control-group">
           <span class="control-label">Periode</span>
-          <button class="nav-btn" onclick="stepPeriod(-1)" title="Sebelumnya">‹</button>
+          <div class="period-controls">
+            <button type="button" class="nav-btn" onclick="stepPeriod(-1)" title="Sebelumnya" aria-label="Sebelumnya">‹</button>
 
-          <!-- Kontrol Tanggal (untuk Daily & Weekly) -->
-          <input type="date" id="datePicker" onchange="onDatePickerChange()">
-          <span class="period-badge" id="weekRangeBadge" style="display:none;">-</span>
+            <input type="date" id="datePicker" onchange="onDatePickerChange()" aria-label="Pilih Tanggal">
+            <span class="period-badge" id="weekRangeBadge" style="display:none;">-</span>
 
-          <!-- Kontrol Bulan & Tahun (untuk Monthly) -->
-          <select id="monthSelect" onchange="onMonthYearChange()" style="display:none;"></select>
-          <select id="yearSelect" onchange="onMonthYearChange()" style="display:none;"></select>
+            <select id="monthSelect" onchange="onMonthYearChange()" style="display:none;" aria-label="Pilih Bulan"></select>
+            <select id="yearSelect" onchange="onMonthYearChange()" style="display:none;" aria-label="Pilih Tahun"></select>
 
-          <button class="nav-btn" onclick="stepPeriod(1)" title="Berikutnya">›</button>
+            <button type="button" class="nav-btn" onclick="stepPeriod(1)" title="Berikutnya" aria-label="Berikutnya">›</button>
+          </div>
         </div>
       </div>
     </div>
 
     <div id="status"><div class="spinner"></div><span>Memuat data kalender...</span></div>
 
-    <!-- Container Tampilan Harian (Daily) -->
     <div class="daily-wrapper" id="dailyContainer" style="display:none;"></div>
 
-    <!-- Container Tampilan Mingguan & Bulanan (Weekly & Monthly) -->
     <div class="calendar-wrapper" id="calendarContainer" style="display:none;">
       <div class="calendar-weekdays">
         <div class="weekday-header">Senin</div>
@@ -132,7 +128,7 @@
           <h3 id="modalTitleText">Rincian Perjalanan Dinas</h3>
           <span id="modalSubtitleText">-</span>
         </div>
-        <button class="modal-close" onclick="closeDetailModal()" title="Tutup">&times;</button>
+        <button type="button" class="modal-close" onclick="closeDetailModal()" title="Tutup" aria-label="Tutup">&times;</button>
       </div>
       <div class="modal-summary" id="modalSummaryStrip"></div>
       <div class="modal-body">
@@ -146,7 +142,7 @@
 
     let rawData = [];
     let parsedTrips = [];
-    let viewMode = 'daily'; // 'daily' | 'weekly' | 'monthly'
+    let viewMode = 'daily';
     let activeDate = normalizeDate(new Date());
 
     const MONTHS_ID = [
@@ -154,20 +150,21 @@
       'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
     ];
 
-    const DAYS_ID = [
-      'Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'
-    ];
+    const DAYS_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
     const MONTH_EN_TO_IDX = {
-      january: 0, februari: 1, february: 1, maret: 2, march: 2,
-      april: 3, mei: 4, may: 4, juni: 5, june: 5,
-      juli: 6, july: 6, agustus: 7, august: 7, september: 8,
-      oktober: 9, october: 9, november: 10, desember: 11, december: 11,
-      januari: 0
+      jan: 0, feb: 1, mar: 2, apr: 3, mei: 4, may: 4,
+      jun: 5, jul: 6, agu: 7, aug: 7, sep: 8, okt: 9, oct: 9,
+      nov: 10, des: 11, dec: 11
     };
 
-    window.onload = fetchSheetData;
+    const NUM_FMT = new Intl.NumberFormat('id-ID');
+    const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
+    const escapeHtml = (str) => String(str || '').replace(/[&<>"']/g, ch => ESC_MAP[ch]);
+    const formatNumber = (val) => (!val || val === 0) ? '-' : NUM_FMT.format(Number(val));
+
+    window.addEventListener('DOMContentLoaded', fetchSheetData);
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') closeDetailModal();
     });
@@ -177,31 +174,21 @@
       const s = String(str).trim();
 
       const isoMatch = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
-      if (isoMatch) {
-        return new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
-      }
+      if (isoMatch) return new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
 
       const dmyMatch = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
-      if (dmyMatch) {
-        return new Date(Number(dmyMatch[3]), Number(dmyMatch[2]) - 1, Number(dmyMatch[1]));
-      }
+      if (dmyMatch) return new Date(Number(dmyMatch[3]), Number(dmyMatch[2]) - 1, Number(dmyMatch[1]));
 
       const textMatch = s.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/);
       if (textMatch) {
-        const day = Number(textMatch[1]);
-        const mKey = textMatch[2].toLowerCase();
-        const year = Number(textMatch[3]);
-        const foundKey = Object.keys(MONTH_EN_TO_IDX).find(k => k.startsWith(mKey.slice(0, 3)));
-        if (foundKey !== undefined) {
-          return new Date(year, MONTH_EN_TO_IDX[foundKey], day);
+        const prefix = textMatch[2].toLowerCase().slice(0, 3);
+        if (prefix in MONTH_EN_TO_IDX) {
+          return new Date(Number(textMatch[3]), MONTH_EN_TO_IDX[prefix], Number(textMatch[1]));
         }
       }
 
       const fallback = new Date(s);
-      if (!isNaN(fallback.getTime())) {
-        return new Date(fallback.getFullYear(), fallback.getMonth(), fallback.getDate());
-      }
-      return null;
+      return isNaN(fallback.getTime()) ? null : normalizeDate(fallback);
     }
 
     function normalizeDate(d) {
@@ -221,8 +208,7 @@
     }
 
     function getMondayOfWeek(d) {
-      const day = d.getDay();
-      const diff = (day + 6) % 7;
+      const diff = (d.getDay() + 6) % 7;
       return new Date(d.getFullYear(), d.getMonth(), d.getDate() - diff);
     }
 
@@ -231,7 +217,9 @@
       const calContainer = document.getElementById('calendarContainer');
       const dailyContainer = document.getElementById('dailyContainer');
       const kpiStrip = document.getElementById('kpiStrip');
+      const refreshBtn = document.getElementById('refreshBtn');
 
+      refreshBtn.disabled = true;
       statusEl.style.display = 'flex';
       statusEl.innerHTML = '<div class="spinner"></div><span>Memuat data kalender...</span>';
       calContainer.style.display = 'none';
@@ -252,7 +240,9 @@
         kpiStrip.style.display = 'grid';
         renderView();
       } catch (err) {
-        statusEl.innerHTML = `<span style="color:#dc2626;">Gagal memuat data: ${err.message}. Pastikan Web App Apps Script sudah di-deploy dengan akses "Anyone".</span>`;
+        statusEl.innerHTML = `<span style="color:#dc2626;">Gagal memuat data: ${escapeHtml(err.message)}. Pastikan Web App Apps Script sudah di-deploy dengan akses "Anyone".</span>`;
+      } finally {
+        refreshBtn.disabled = false;
       }
     }
 
@@ -281,33 +271,24 @@
           yearsSet.add(end.getFullYear());
         }
 
-        return {
-          ...row,
-          _id: idx,
-          startDate: start,
-          endDate: end
-        };
+        return { ...row, _id: idx, startDate: start, endDate: end };
       });
 
       const today = normalizeDate(new Date());
       const hasTodayTrips = parsedTrips.some(t => t.startDate && t.startDate <= today && t.endDate >= today);
       if (!hasTodayTrips) {
-        const validStarts = parsedTrips.filter(t => t.startDate).map(t => t.startDate);
-        if (validStarts.length > 0) {
-          activeDate = new Date(Math.max(...validStarts.map(d => d.getTime())));
-        }
+        const validStarts = parsedTrips.filter(t => t.startDate).map(t => t.startDate.getTime());
+        if (validStarts.length > 0) activeDate = new Date(Math.max(...validStarts));
       } else {
         activeDate = today;
       }
 
-      const monthSelect = document.getElementById('monthSelect');
-      monthSelect.innerHTML = MONTHS_ID.map((name, i) =>
+      document.getElementById('monthSelect').innerHTML = MONTHS_ID.map((name, i) =>
         `<option value="${i}" ${i === activeDate.getMonth() ? 'selected' : ''}>${name}</option>`
       ).join('');
 
       const sortedYears = Array.from(yearsSet).sort((a, b) => a - b);
-      const yearSelect = document.getElementById('yearSelect');
-      yearSelect.innerHTML = sortedYears.map(y =>
+      document.getElementById('yearSelect').innerHTML = sortedYears.map(y =>
         `<option value="${y}" ${y === activeDate.getFullYear() ? 'selected' : ''}>${y}</option>`
       ).join('');
 
@@ -337,25 +318,19 @@
       monthSelect.value = activeDate.getMonth();
       yearSelect.value = activeDate.getFullYear();
 
-      if (viewMode === 'daily') {
-        datePicker.style.display = 'inline-block';
-        weekRangeBadge.style.display = 'none';
-        monthSelect.style.display = 'none';
-        yearSelect.style.display = 'none';
-      } else if (viewMode === 'weekly') {
-        datePicker.style.display = 'inline-block';
-        weekRangeBadge.style.display = 'inline-block';
-        monthSelect.style.display = 'none';
-        yearSelect.style.display = 'none';
+      const isDaily = viewMode === 'daily';
+      const isWeekly = viewMode === 'weekly';
+      const isMonthly = viewMode === 'monthly';
 
+      datePicker.style.display = (isDaily || isWeekly) ? 'inline-block' : 'none';
+      weekRangeBadge.style.display = isWeekly ? 'inline-block' : 'none';
+      monthSelect.style.display = isMonthly ? 'inline-block' : 'none';
+      yearSelect.style.display = isMonthly ? 'inline-block' : 'none';
+
+      if (isWeekly) {
         const mon = getMondayOfWeek(activeDate);
         const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
         weekRangeBadge.textContent = `${mon.getDate()} ${MONTHS_ID[mon.getMonth()].slice(0, 3)} – ${sun.getDate()} ${MONTHS_ID[sun.getMonth()].slice(0, 3)} ${sun.getFullYear()}`;
-      } else {
-        datePicker.style.display = 'none';
-        weekRangeBadge.style.display = 'none';
-        monthSelect.style.display = 'inline-block';
-        yearSelect.style.display = 'inline-block';
       }
     }
 
@@ -406,20 +381,6 @@
       renderView();
     }
 
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    function formatNumber(val) {
-      if (!val || val === 0) return '-';
-      return Number(val).toLocaleString('id-ID');
-    }
-
     function getFilteredTrips() {
       const search = document.getElementById('searchInput').value.toLowerCase().trim();
       const lokus = document.getElementById('lokusFilter').value;
@@ -428,10 +389,9 @@
         if (!t.startDate || !t.endDate) return false;
         if (lokus && t.lokus !== lokus) return false;
         if (search) {
-          const matchName = (t.nama || '').toLowerCase().includes(search);
-          const matchNip = (t.nip || '').toLowerCase().includes(search);
-          const matchLokus = (t.lokus || '').toLowerCase().includes(search);
-          if (!matchName && !matchNip && !matchLokus) return false;
+          return (t.nama || '').toLowerCase().includes(search) ||
+                 (t.nip || '').toLowerCase().includes(search) ||
+                 (t.lokus || '').toLowerCase().includes(search);
         }
         return true;
       });
@@ -445,9 +405,9 @@
       document.getElementById('kpiTripsLabel').textContent = `Perjadin (${periodText})`;
       document.getElementById('kpiTotalLabel').textContent = `Realisasi (${periodText})`;
 
-      document.getElementById('kpiParticipants').textContent = uniqueParticipants.size.toLocaleString('id-ID');
-      document.getElementById('kpiTrips').textContent = trips.length.toLocaleString('id-ID');
-      document.getElementById('kpiTotal').textContent = 'Rp ' + totalBiaya.toLocaleString('id-ID');
+      document.getElementById('kpiParticipants').textContent = NUM_FMT.format(uniqueParticipants.size);
+      document.getElementById('kpiTrips').textContent = NUM_FMT.format(trips.length);
+      document.getElementById('kpiTotal').textContent = 'Rp ' + NUM_FMT.format(totalBiaya);
     }
 
     function renderView() {
@@ -481,16 +441,30 @@
         <div class="daily-header-banner ${isWeekend ? 'weekend-banner' : ''}">
           <h3>📅 ${escapeHtml(dateTitle)}</h3>
           <span>${dayTrips.length} Pegawai Sedang Perjalanan Dinas</span>
-        </div>
-      `;
+        </div>`;
 
       if (dayTrips.length === 0) {
-        html += `<div class="empty-state">Tidak ada jadwal perjalanan dinas pada tanggal <strong>${escapeHtml(dateTitle)}</strong>.</div>`;
-        container.innerHTML = html;
+        container.innerHTML = `${html}<div class="empty-state">Tidak ada jadwal perjalanan dinas pada tanggal <strong>${escapeHtml(dateTitle)}</strong>.</div>`;
         return;
       }
 
-      html += `
+      const rowsHtml = dayTrips.map((t, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td class="name-cell">${escapeHtml(t.nama)}</td>
+          <td class="mono-cell">${escapeHtml(t.nip || '-')}</td>
+          <td><span class="lokus-badge">${escapeHtml(t.lokus)}</span></td>
+          <td>${escapeHtml(t.berangkat)}</td>
+          <td>${escapeHtml(t.pulang)}</td>
+          <td class="num">${formatNumber(t.durasi)} hr</td>
+          <td class="num">${formatNumber(t.uh)}</td>
+          <td class="num">${formatNumber(t.transport)}</td>
+          <td class="num">${formatNumber(t.penginapan)}</td>
+          <td class="num total-cell">${formatNumber(t.total)}</td>
+        </tr>`).join('');
+
+      container.innerHTML = `
+        ${html}
         <div class="daily-table-scroll">
           <table class="daily-table">
             <thead>
@@ -508,40 +482,16 @@
                 <th class="num">Total (Rp)</th>
               </tr>
             </thead>
-            <tbody>
-      `;
-
-      dayTrips.forEach((t, idx) => {
-        html += `
-          <tr>
-            <td>${idx + 1}</td>
-            <td style="font-weight:600; color:#0f172a;">${escapeHtml(t.nama)}</td>
-            <td style="font-family:'JetBrains Mono',monospace; font-size:12px; color:#64748b;">${escapeHtml(t.nip || '-')}</td>
-            <td><span class="lokus-badge">${escapeHtml(t.lokus)}</span></td>
-            <td>${escapeHtml(t.berangkat)}</td>
-            <td>${escapeHtml(t.pulang)}</td>
-            <td class="num">${formatNumber(t.durasi)} hr</td>
-            <td class="num">${formatNumber(t.uh)}</td>
-            <td class="num">${formatNumber(t.transport)}</td>
-            <td class="num">${formatNumber(t.penginapan)}</td>
-            <td class="num" style="font-weight:600;">${formatNumber(t.total)}</td>
-          </tr>
-        `;
-      });
-
-      html += `</tbody></table></div>`;
-      container.innerHTML = html;
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>`;
     }
 
     function renderGridCalendar(filtered) {
       const gridEl = document.getElementById('calendarGrid');
       const todayKey = dateToKey(new Date());
 
-      let gridStart;
-      let totalCells;
-      let rangeStart;
-      let rangeEnd;
-      let maxVisibleChips;
+      let gridStart, totalCells, rangeStart, rangeEnd, maxVisibleChips;
 
       if (viewMode === 'weekly') {
         gridEl.classList.add('weekly-mode');
@@ -551,8 +501,7 @@
         rangeEnd = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + 6);
         maxVisibleChips = 12;
 
-        const periodTrips = filtered.filter(t => t.startDate <= rangeEnd && t.endDate >= rangeStart);
-        updateKpiStrip(periodTrips, 'Mingguan');
+        updateKpiStrip(filtered.filter(t => t.startDate <= rangeEnd && t.endDate >= rangeStart), 'Mingguan');
       } else {
         gridEl.classList.remove('weekly-mode');
         const year = activeDate.getFullYear();
@@ -565,11 +514,10 @@
         totalCells = Math.ceil((firstWeekday + rangeEnd.getDate()) / 7) * 7;
         maxVisibleChips = 3;
 
-        const periodTrips = filtered.filter(t => t.startDate <= rangeEnd && t.endDate >= rangeStart);
-        updateKpiStrip(periodTrips, 'Bulanan');
+        updateKpiStrip(filtered.filter(t => t.startDate <= rangeEnd && t.endDate >= rangeStart), 'Bulanan');
       }
 
-      let html = '';
+      const cellsHtml = [];
       for (let i = 0; i < totalCells; i++) {
         const cellDate = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
         const cellKey = dateToKey(cellDate);
@@ -594,26 +542,26 @@
           ? `${cellDate.getDate()} ${MONTHS_ID[cellDate.getMonth()].slice(0, 3)}`
           : `${cellDate.getDate()}`;
 
-        html += `<div class="${classes.join(' ')}" onclick="openDayModal('${cellKey}')">`;
-        html += `<div class="cal-day-top">
-                   <span class="day-num">${dayLabel}</span>
-                   ${dayTrips.length > 0 ? `<span class="day-count-badge">${dayTrips.length}</span>` : ''}
-                 </div>`;
+        const chipsHtml = visibleTrips.map(t => `
+          <div class="event-chip" title="${escapeHtml(t.nama)} — ${escapeHtml(t.lokus)} (${escapeHtml(t.berangkat)} s.d. ${escapeHtml(t.pulang)})">
+            <span class="event-name">${escapeHtml(t.nama)}</span>
+            <span class="event-lokus">${escapeHtml(t.lokus)}</span>
+          </div>`).join('');
 
-        html += `<div class="day-events">`;
-        visibleTrips.forEach(t => {
-          html += `<div class="event-chip" title="${escapeHtml(t.nama)} — ${escapeHtml(t.lokus)} (${escapeHtml(t.berangkat)} s.d. ${escapeHtml(t.pulang)})">
-                     <span class="event-name">${escapeHtml(t.nama)}</span>
-                     <span class="event-lokus">${escapeHtml(t.lokus)}</span>
-                   </div>`;
-        });
-        if (hiddenCount > 0) {
-          html += `<button type="button" class="more-events-btn">+${hiddenCount} pegawai lainnya</button>`;
-        }
-        html += `</div></div>`;
+        cellsHtml.push(`
+          <div class="${classes.join(' ')}" onclick="openDayModal('${cellKey}')">
+            <div class="cal-day-top">
+              <span class="day-num">${dayLabel}</span>
+              ${dayTrips.length > 0 ? `<span class="day-count-badge">${dayTrips.length}</span>` : ''}
+            </div>
+            <div class="day-events">
+              ${chipsHtml}
+              ${hiddenCount > 0 ? `<button type="button" class="more-events-btn">+${hiddenCount} pegawai lainnya</button>` : ''}
+            </div>
+          </div>`);
       }
 
-      gridEl.innerHTML = html;
+      gridEl.innerHTML = cellsHtml.join('');
     }
 
     function openDayModal(dateKey) {
@@ -635,10 +583,22 @@
       document.getElementById('modalSummaryStrip').innerHTML = `
         <div class="modal-kpi-pill">Jumlah Pegawai: <strong>${dayTrips.length}</strong></div>
         <div class="modal-kpi-pill">Jumlah Tujuan: <strong>${uniqueLokus.size}</strong></div>
-        <div class="modal-kpi-pill">Akumulasi Biaya: <strong>Rp ${totalBiaya.toLocaleString('id-ID')}</strong></div>
+        <div class="modal-kpi-pill">Akumulasi Biaya: <strong>Rp ${NUM_FMT.format(totalBiaya)}</strong></div>
       `;
 
-      let detailHtml = `
+      const rowsHtml = dayTrips.map((t, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td class="name-cell">${escapeHtml(t.nama)}</td>
+          <td class="mono-cell">${escapeHtml(t.nip || '-')}</td>
+          <td><span class="lokus-badge">${escapeHtml(t.lokus)}</span></td>
+          <td>${escapeHtml(t.berangkat)}</td>
+          <td>${escapeHtml(t.pulang)}</td>
+          <td class="num">${formatNumber(t.durasi)} hr</td>
+          <td class="num total-cell">${formatNumber(t.total)}</td>
+        </tr>`).join('');
+
+      document.getElementById('modalDetailTable').innerHTML = `
         <thead>
           <tr>
             <th>No</th>
@@ -651,26 +611,8 @@
             <th class="num">Total (Rp)</th>
           </tr>
         </thead>
-        <tbody>
-      `;
+        <tbody>${rowsHtml}</tbody>`;
 
-      dayTrips.forEach((t, idx) => {
-        detailHtml += `
-          <tr>
-            <td>${idx + 1}</td>
-            <td style="font-weight:600; color:#0f172a;">${escapeHtml(t.nama)}</td>
-            <td style="font-family:'JetBrains Mono',monospace; font-size:12px; color:#64748b;">${escapeHtml(t.nip || '-')}</td>
-            <td><span class="lokus-badge">${escapeHtml(t.lokus)}</span></td>
-            <td>${escapeHtml(t.berangkat)}</td>
-            <td>${escapeHtml(t.pulang)}</td>
-            <td class="num">${formatNumber(t.durasi)} hr</td>
-            <td class="num" style="font-weight:600;">${formatNumber(t.total)}</td>
-          </tr>
-        `;
-      });
-
-      detailHtml += `</tbody>`;
-      document.getElementById('modalDetailTable').innerHTML = detailHtml;
       document.getElementById('detailModal').classList.add('open');
     }
 
@@ -679,9 +621,7 @@
     }
 
     function handleBackdropClick(e) {
-      if (e.target.id === 'detailModal') {
-        closeDetailModal();
-      }
+      if (e.target.id === 'detailModal') closeDetailModal();
     }
   </script>
 </body>
