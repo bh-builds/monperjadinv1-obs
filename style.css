@@ -49,15 +49,16 @@ body {
 }
 
 /* ==========================================================================
-   Header Bar (2 Columns) & Responsive Hamburger Menu
+   Header Bar & Action Buttons
    ========================================================================== */
 .header-bar {
-  display: grid;
-  grid-template-columns: 1fr auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
   align-items: center;
-  gap: 16px;
-  margin-bottom: 20px;
-  padding-bottom: 16px;
+  gap: 14px;
+  margin-bottom: 16px;
+  padding-bottom: 14px;
   border-bottom: 1px solid var(--border);
 }
 
@@ -65,7 +66,6 @@ body {
   display: flex;
   flex-direction: column;
   gap: 3px;
-  min-width: 0;
 }
 
 .title-top {
@@ -98,36 +98,6 @@ body {
   margin: 0;
   font-size: 12.5px;
   color: var(--text-muted);
-}
-
-.header-actions-wrapper {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-}
-
-.mobile-menu-btn {
-  display: none;
-  align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 38px;
-  padding: 0;
-  border-radius: var(--radius-sm);
-  background: #ffffff;
-  color: var(--text-main);
-  border: 1px solid var(--border-strong);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.mobile-menu-btn:hover,
-.mobile-menu-btn[aria-expanded="true"] {
-  background: var(--primary-light);
-  border-color: var(--primary);
-  color: var(--primary-hover);
 }
 
 .header-actions {
@@ -228,8 +198,8 @@ button.nav-btn:hover {
 .kpi-strip {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, max-content));
-  gap: 12px;
-  margin-bottom: 18px;
+  gap: 10px;
+  margin-bottom: 14px;
 }
 
 .kpi-card {
@@ -1274,45 +1244,10 @@ tr.grand-total-row td.sticky-col-1 {
 /* ==========================================================================
    Responsive Breakpoints
    ========================================================================== */
-@media (max-width: 1024px) {
-  .mobile-menu-btn {
-    display: inline-flex;
-  }
-
-  .header-actions {
-    display: none;
-    position: absolute;
-    top: calc(100% + 8px);
-    right: 0;
-    z-index: 30;
-    flex-direction: column;
-    align-items: stretch;
-    min-width: 195px;
-    padding: 8px;
-    background: #ffffff;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-md);
-    box-shadow: 0 12px 28px -4px rgba(15, 23, 42, 0.14), 0 4px 10px -2px rgba(15, 23, 42, 0.06);
-  }
-
-  .header-actions.open {
-    display: flex;
-    animation: modalFadeIn 0.14s ease-out;
-  }
-
-  .header-actions a.calendar-btn,
-  .header-actions a.back-btn,
-  .header-actions button.export-btn,
-  .header-actions button.refresh-btn {
-    width: 100%;
-    justify-content: flex-start;
-    padding: 9px 12px;
-  }
-
+@media (max-width: 1040px) {
   .controls {
     grid-template-columns: 1fr;
   }
-
   .controls-left,
   .controls-right {
     justify-content: flex-start;
