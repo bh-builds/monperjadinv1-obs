@@ -264,14 +264,15 @@ button.nav-btn:hover {
 }
 
 /* ==========================================================================
-   2-Column Controls Bar
+   Responsive Controls Bar (Search + Grouping + Proportional Checkbox Wrap)
    ========================================================================== */
 .controls {
-  display: grid;
-  grid-template-columns: minmax(220px, 280px) 1fr;
-  gap: 12px 20px;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  padding: 11px 14px;
+  gap: 12px 16px;
+  width: 100%;
+  padding: 12px 14px;
   background: #f8fafc;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -281,7 +282,8 @@ button.nav-btn:hover {
 .controls-search-col {
   display: flex;
   align-items: center;
-  width: 100%;
+  flex: 1 1 clamp(240px, 34vw, 480px);
+  min-width: 0;
 }
 
 .controls-left,
@@ -289,8 +291,10 @@ button.nav-btn:hover {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  flex: 2 1 auto;
   justify-content: flex-end;
   gap: 10px 14px;
+  min-width: 0;
 }
 
 .controls-left {
@@ -302,6 +306,23 @@ button.nav-btn:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+  min-width: 0;
+}
+
+.control-group.column-chips-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  flex: 1 1 100%;
+  gap: 8px;
+  width: 100%;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.control-group.column-chips-group .control-label {
+  flex: 0 0 auto;
+  margin-right: 4px;
 }
 
 .period-controls {
@@ -367,6 +388,7 @@ input[type="date"]:focus {
   display: flex;
   align-items: center;
   width: 100%;
+  min-width: 0;
 }
 
 .search-icon {
@@ -377,10 +399,27 @@ input[type="date"]:focus {
   pointer-events: none;
 }
 
-.search-box input {
-  padding-left: 30px;
-  padding-right: 30px;
+.search-box input,
+.search-box input[type="search"] {
+  padding: 6px 30px;
+  min-height: 36px;
   width: 100%;
+  max-width: 100%;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-family: inherit;
+  font-weight: 500;
+  color: var(--text-main);
+  background: #fff;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.search-box input:focus,
+.search-box input[type="search"]:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(0, 168, 150, 0.14);
 }
 
 .clear-search {
@@ -406,6 +445,8 @@ input[type="date"]:focus {
 .checkbox-wrapper-15 {
   display: inline-flex;
   align-items: center;
+  flex: 1 1 clamp(92px, 11vw, 136px);
+  min-width: 0;
 }
 
 .checkbox-wrapper-15 .cbx {
@@ -414,6 +455,8 @@ input[type="date"]:focus {
   cursor: pointer;
   display: inline-flex;
   align-items: center;
+  justify-content: flex-start;
+  width: 100%;
   min-height: 34px;
   padding: 5px 10px 5px 7px;
   background: #ffffff;
@@ -1281,12 +1324,16 @@ tr.grand-total-row td.sticky-col-1 {
    Responsive Breakpoints (Tablet & Mobile)
    ========================================================================== */
 @media (max-width: 1040px) {
-  .controls {
-    grid-template-columns: 1fr;
+  .controls-search-col {
+    flex: 1 1 100%;
   }
   .controls-left,
   .controls-right {
+    flex: 1 1 100%;
     justify-content: flex-start;
+  }
+  .control-divider {
+    display: none;
   }
 }
 
@@ -1390,18 +1437,22 @@ tr.grand-total-row td.sticky-col-1 {
     min-width: 150px;
   }
 
-  /* Horizontal swipeable chip strip for column checkboxes on Rekap page */
+  /* Proportional wrapping chip grid for column checkboxes on Rekap page */
   .control-group.column-chips-group {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     justify-content: flex-start;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    padding-bottom: 4px;
-    scrollbar-width: thin;
+    gap: 6px;
+    padding-top: 8px;
   }
 
   .control-group.column-chips-group .control-label {
-    flex-shrink: 0;
+    flex: 1 1 100%;
+    margin-bottom: 2px;
+  }
+
+  .checkbox-wrapper-15 {
+    flex: 1 1 calc(33.333% - 6px);
+    min-width: 96px;
   }
 
   .period-controls {
@@ -1488,6 +1539,12 @@ tr.grand-total-row td.sticky-col-1 {
 
   .modal-body {
     padding: 12px 16px 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .checkbox-wrapper-15 {
+    flex: 1 1 calc(50% - 6px);
   }
 }
 
