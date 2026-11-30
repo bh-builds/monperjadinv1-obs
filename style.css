@@ -601,8 +601,8 @@ th.sortable.active-sort .sort-icon {
 }
 
 /* Sticky First Column (Nama) */
-th.sticky-col-1,
-td.sticky-col-1 {
+#pivotTable th.sticky-col-1,
+#pivotTable td.sticky-col-1 {
   position: sticky;
   left: 0;
   z-index: 3;
@@ -615,15 +615,16 @@ td.sticky-col-1 {
   text-overflow: ellipsis;
 }
 
-td.sticky-col-1 {
+#pivotTable td.sticky-col-1 {
   background: #fff;
   font-weight: 500;
   color: var(--text-main);
 }
 
-th.sticky-col-1 {
+#pivotTable th.sticky-col-1 {
+  top: 0;
   background: var(--header-bg);
-  z-index: 5;
+  z-index: 6;
 }
 
 /* NIP Column (Monospace & Fit Content) */
