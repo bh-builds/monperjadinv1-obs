@@ -13,7 +13,7 @@
 
 <body>
   <div class="container">
-    <div class="header-bar">
+  <div class="header-bar">
       <div class="title-group">
         <div class="title-top">
           <h2>Rekap Perjalanan Dinas</h2>
@@ -21,18 +21,28 @@
         </div>
         <p>Klik nama pegawai untuk melihat rincian perjalanan • Klik judul kolom untuk mengurutkan</p>
       </div>
-      <div class="header-actions">
-        <a class="calendar-btn" href="https://bh-builds.github.io/monperjadin/calendarview.html">
-          <span>📅</span> Kalender
-        </a>
-        <button class="export-btn" id="downloadXlsxBtn" onclick="exportTableToXlsx()" disabled>
-          <span>💾</span> Download XLSX
+      <div class="header-actions-wrapper">
+        <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" onclick="toggleHeaderMenu(event)" aria-label="Menu Aksi" aria-expanded="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
         </button>
-        <button class="refresh-btn" onclick="fetchSheetData()">
-          <span>↻</span> Refresh Data
-        </button>
+        <div class="header-actions" id="headerActionsMenu">
+          <a class="calendar-btn" href="https://bh-builds.github.io/monperjadin/calendarview.html">
+            <span>📅</span> Kalender
+          </a>
+          <button class="export-btn" id="downloadXlsxBtn" onclick="exportTableToXlsx(); closeHeaderMenu();" disabled>
+            <span>💾</span> Download XLSX
+          </button>
+          <button class="refresh-btn" onclick="fetchSheetData(); closeHeaderMenu();">
+            <span>↻</span> Refresh Data
+          </button>
+        </div>
       </div>
-    </div>
+    </div>  
+  </div>
 
     <div class="kpi-strip" id="kpiStrip" style="display:none;">
       <div class="kpi-card">
