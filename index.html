@@ -793,6 +793,27 @@
       const today = new Date().toISOString().slice(0, 10);
       XLSX.writeFile(wb, `Rekap_Perjadin_${dimSlug}_${today}.xlsx`);
     }
+    function toggleHeaderMenu(e) {
+      e.stopPropagation();
+      const menu = document.getElementById('headerActionsMenu');
+      const btn = document.getElementById('mobileMenuBtn');
+      const isOpen = menu.classList.toggle('open');
+      btn.setAttribute('aria-expanded', isOpen);
+    }
+
+    function closeHeaderMenu() {
+      const menu = document.getElementById('headerActionsMenu');
+      const btn = document.getElementById('mobileMenuBtn');
+      if (menu) menu.classList.remove('open');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
+
+    document.addEventListener('click', (e) => {
+      const wrapper = document.querySelector('.header-actions-wrapper');
+      if (wrapper && !wrapper.contains(e.target)) {
+        closeHeaderMenu();
+      }
+    });
   </script>
 </body>
 </html>
