@@ -1,539 +1,241 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Rekap Perjadin — Dit Prodis Alkes</title>
-  <link rel="icon" type="image/png" href="./favicon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rekapitulasi Perjalanan Dinas</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
-
 <body>
   <div class="container">
-    <div class="header-bar">
-      <div class="title-group">
-        <div class="title-top">
-          <h2>Rekap Perjalanan Dinas</h2>
-          <span class="unit-tag">Dit Prodis Alkes</span>
-        </div>
-        <p>Klik nama pegawai untuk melihat rincian perjalanan • Klik judul kolom untuk mengurutkan</p>
-      </div>
-      <div class="header-actions">
-        <a class="calendar-btn" href="./calendarview.html">
-          <span>📅</span> Kalender
-        </a>
-        <button type="button" class="refresh-btn" id="refreshBtn" onclick="fetchSheetData()">
-          <span>↻</span> Refresh Data
-        </button>
-      </div>
+    <div class="header-card">
+      <h1>Rekapitulasi Data Perjalanan Dinas</h1>
+      <p>Filter berdasarkan Nama/NIP, atur pengelompokan, dan pilih kolom metrik yang ditampilkan.</p>
     </div>
 
-    <div class="kpi-strip" id="kpiStrip" style="display:none;">
-      <div class="kpi-card">
-        <div class="kpi-icon">👤</div>
-        <div class="kpi-meta">
-          <span class="kpi-label">Pegawai</span>
-          <span class="kpi-value" id="kpiParticipants">0</span>
-        </div>
-      </div>
-      <div class="kpi-card lime">
-        <div class="kpi-icon">✈</div>
-        <div class="kpi-meta">
-          <span class="kpi-label">Jumlah Perjadin</span>
-          <span class="kpi-value" id="kpiTrips">0</span>
-        </div>
-      </div>
-      <div class="kpi-card highlight">
-        <div class="kpi-icon">Rp</div>
-        <div class="kpi-meta">
-          <span class="kpi-label">Total Realisasi</span>
-          <span class="kpi-value" id="kpiTotal">Rp 0</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="controls">
-      <div class="controls-search-col">
-        <div class="search-box">
-          <span class="search-icon">🔍</span>
-          <input type="search" id="searchInput" placeholder="Cari Nama atau NIP..." oninput="handleSearch()">
-          <button type="button" class="clear-search" id="clearSearchBtn" onclick="clearSearch()" title="Hapus pencarian">&times;</button>
-        </div>
-      </div>
-
-      <div class="controls-left">
+    <div class="controls-card">
+      <div class="filter-row">
         <div class="control-group">
-          <label class="control-label" for="colDimension">Kelompokkan</label>
-          <select id="colDimension" onchange="resetSortAndRender()">
-            <option value="helperMonth" selected>Bulan</option>
-            <option value="lokus">Tujuan</option>
-            <option value="none">Total Saja</option>
+          <label for="searchInput">Cari Nama atau NIP</label>
+          <input
+            type="text"
+            id="searchInput"
+            placeholder="Ketik Nama atau NIP..."
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="control-group">
+          <label for="groupBySelect">Kelompokkan By</label>
+          <select id="groupBySelect">
+            <option value="none">Tanpa Pengelompokan (Semua Data)</option>
+            <option value="bulan">Bulan</option>
+            <option value="lokasi">Lokasi / Tujuan</option>
           </select>
         </div>
+      </div>
 
-        <div class="control-divider"></div>
-
-        <div class="control-group column-chips-group">
-          <span class="control-label">Kolom</span>
-
-          <div class="checkbox-wrapper-15">
-            <input class="inp-cbx" id="chkNip" type="checkbox" checked onchange="renderPivot()" style="display: none;">
-            <label class="cbx" for="chkNip">
-              <span><svg viewBox="0 0 12 9"><polyline points="1 5 4 8 11 1"></polyline></svg></span>
-              <span>NIP</span>
-            </label>
-          </div>
-
-          <div class="checkbox-wrapper-15">
-            <input class="inp-cbx metric-chk" id="chkUh" type="checkbox" value="uh" onchange="renderPivot()" style="display: none;">
-            <label class="cbx" for="chkUh">
-              <span><svg viewBox="0 0 12 9"><polyline points="1 5 4 8 11 1"></polyline></svg></span>
-              <span>UH</span>
-            </label>
-          </div>
-
-          <div class="checkbox-wrapper-15">
-            <input class="inp-cbx metric-chk" id="chkTransport" type="checkbox" value="transport" onchange="renderPivot()" style="display: none;">
-            <label class="cbx" for="chkTransport">
-              <span><svg viewBox="0 0 12 9"><polyline points="1 5 4 8 11 1"></polyline></svg></span>
-              <span>Transport</span>
-            </label>
-          </div>
-
-          <div class="checkbox-wrapper-15">
-            <input class="inp-cbx metric-chk" id="chkPenginapan" type="checkbox" value="penginapan" onchange="renderPivot()" style="display: none;">
-            <label class="cbx" for="chkPenginapan">
-              <span><svg viewBox="0 0 12 9"><polyline points="1 5 4 8 11 1"></polyline></svg></span>
-              <span>Penginapan 30%</span>
-            </label>
-          </div>
-
-          <div class="checkbox-wrapper-15">
-            <input class="inp-cbx metric-chk" id="chkDurasi" type="checkbox" value="durasi" onchange="renderPivot()" style="display: none;">
-            <label class="cbx" for="chkDurasi">
-              <span><svg viewBox="0 0 12 9"><polyline points="1 5 4 8 11 1"></polyline></svg></span>
-              <span>Durasi (Hari)</span>
-            </label>
-          </div>
-
-          <div class="checkbox-wrapper-15">
-            <input class="inp-cbx metric-chk" id="chkCount" type="checkbox" value="count" onchange="renderPivot()" style="display: none;">
-            <label class="cbx" for="chkCount">
-              <span><svg viewBox="0 0 12 9"><polyline points="1 5 4 8 11 1"></polyline></svg></span>
-              <span>Jumlah Perjadin</span>
-            </label>
-          </div>
+      <div class="checkbox-section">
+        <span class="checkbox-section-title">Tampilkan Kolom Metrik:</span>
+        <div class="checkbox-group" id="columnCheckboxes">
+          <label class="checkbox-item">
+            <input type="checkbox" value="total" checked /> Total
+          </label>
+          <label class="checkbox-item">
+            <input type="checkbox" value="uh" checked /> UH
+          </label>
+          <label class="checkbox-item">
+            <input type="checkbox" value="transport" checked /> Transport
+          </label>
+          <label class="checkbox-item">
+            <input type="checkbox" value="penginapan" checked /> Penginapan
+          </label>
+          <label class="checkbox-item">
+            <input type="checkbox" value="durasi" checked /> Durasi (Hari)
+          </label>
+          <label class="checkbox-item">
+            <input type="checkbox" value="jumlahPerjadin" checked /> Jumlah Perjadin
+          </label>
         </div>
       </div>
     </div>
 
-    <div id="status"><div class="spinner"></div><span>Memuat data...</span></div>
-    <div class="table-wrapper" id="tableContainer" style="display:none;">
-      <table id="pivotTable"></table>
-    </div>
-  </div>
-
-  <!-- Modal Rincian Perjalanan Peserta -->
-  <div class="modal-backdrop" id="detailModal" onclick="handleBackdropClick(event)">
-    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalParticipantName">
-      <div class="modal-header">
-        <div class="modal-title">
-          <h3 id="modalParticipantName">Nama</h3>
-          <span id="modalParticipantNip">NIP: -</span>
-        </div>
-        <button type="button" class="modal-close" onclick="closeDetailModal()" title="Tutup" aria-label="Tutup">&times;</button>
-      </div>
-      <div class="modal-summary" id="modalSummaryStrip"></div>
-      <div class="modal-body">
-        <table class="detail-table" id="modalDetailTable"></table>
+    <div class="table-card">
+      <div class="table-responsive">
+        <table id="pivotTable">
+          <thead id="tableHead"></thead>
+          <tbody id="tableBody">
+            <tr>
+              <td class="status-msg">Memuat data...</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </div>
   </div>
 
   <script>
-    const API_URL = 'https://script.google.com/macros/s/AKfycbxnKC368E18uUWsiKqy1LAT1Cpp5OChatRnMi5LAx-QkleqGzLNcj28wLufZo7nb74yNA/exec';
-
     let rawData = [];
-    let tripsByParticipant = new Map();
-    let sortState = { type: 'nama', colKey: null, metric: null, dir: 'asc' };
+    let sortState = { key: 'nama', asc: true };
 
-    const METRIC_LABELS = {
-      total: 'Total',
-      uh: 'UH',
-      transport: 'Transport',
-      penginapan: 'Penginapan 30%',
-      durasi: 'Durasi',
-      count: 'Perjadin'
-    };
-
-    const MONTH_ORDER = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December'
+    const metricConfig = [
+      { key: 'total', label: 'Total (Rp)', isCurrency: true },
+      { key: 'uh', label: 'UH (Rp)', isCurrency: true },
+      { key: 'transport', label: 'Transport (Rp)', isCurrency: true },
+      { key: 'penginapan', label: 'Penginapan (Rp)', isCurrency: true },
+      { key: 'durasi', label: 'Durasi (Hari)', isCurrency: false },
+      { key: 'jumlahPerjadin', label: 'Jumlah Perjadin', isCurrency: false }
     ];
 
-    const MONTH_ID_MAP = {
-      January: 'Januari', February: 'Februari', March: 'Maret', April: 'April',
-      May: 'Mei', June: 'Juni', July: 'Juli', August: 'Agustus',
-      September: 'September', October: 'Oktober', November: 'November', December: 'Desember'
-    };
+    const searchInput = document.getElementById('searchInput');
+    const groupBySelect = document.getElementById('groupBySelect');
+    const checkboxContainer = document.getElementById('columnCheckboxes');
+    const tableHead = document.getElementById('tableHead');
+    const tableBody = document.getElementById('tableBody');
 
-    const NUM_FMT = new Intl.NumberFormat('id-ID');
-    const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+    function formatNumber(val, isCurrency) {
+      const num = Number(val) || 0;
+      return isCurrency
+        ? 'Rp ' + num.toLocaleString('id-ID')
+        : num.toLocaleString('id-ID');
+    }
 
-    const formatGroupLabel = (dim, key) => (dim === 'helperMonth' && MONTH_ID_MAP[key]) ? MONTH_ID_MAP[key] : key;
-    const formatNumber = (val) => (!val || val === 0) ? '-' : NUM_FMT.format(val);
-    const escapeHtml = (str) => String(str || '').replace(/[&<>"']/g, ch => ESC_MAP[ch]);
+    function getActiveMetrics() {
+      const checked = Array.from(
+        checkboxContainer.querySelectorAll('input[type="checkbox"]:checked')
+      ).map(cb => cb.value);
+      return metricConfig.filter(m => checked.includes(m.key));
+    }
 
-    window.addEventListener('DOMContentLoaded', fetchSheetData);
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeDetailModal();
+    function renderTable() {
+      const query = searchInput.value.trim().toLowerCase();
+      const groupBy = groupBySelect.value;
+      const activeMetrics = getActiveMetrics();
+
+      // Render Header
+      let headHtml = '<tr>';
+      if (groupBy !== 'none') {
+        headHtml += `<th data-sort="${groupBy}">${groupBy === 'bulan' ? 'Bulan' : 'Lokasi'}</th>`;
+      }
+      headHtml += `<th data-sort="nama">Nama</th>`;
+      headHtml += `<th data-sort="nip">NIP</th>`;
+      activeMetrics.forEach(m => {
+        headHtml += `<th class="num" data-sort="${m.key}">${m.label}</th>`;
+      });
+      headHtml += '</tr>';
+      tableHead.innerHTML = headHtml;
+
+      // Attach sort listeners
+      tableHead.querySelectorAll('th').forEach(th => {
+        th.addEventListener('click', () => {
+          const key = th.dataset.sort;
+          if (sortState.key === key) {
+            sortState.asc = !sortState.asc;
+          } else {
+            sortState.key = key;
+            sortState.asc = true;
+          }
+          renderTable();
+        });
+      });
+
+      // Filter
+      const filtered = rawData.filter(row => {
+        const nama = String(row.nama || '').toLowerCase();
+        const nip = String(row.nip || '').toLowerCase();
+        return nama.includes(query) || nip.includes(query);
+      });
+
+      if (filtered.length === 0) {
+        const colSpan = 2 + (groupBy !== 'none' ? 1 : 0) + activeMetrics.length;
+        tableBody.innerHTML = `<tr><td colspan="${colSpan}" class="status-msg">Tidak ada data yang sesuai.</td></tr>`;
+        return;
+      }
+
+      // Aggregate by Nama + NIP (+ Group if active)
+      const groupedMap = new Map();
+      filtered.forEach(item => {
+        const grpVal = groupBy !== 'none' ? (item[groupBy] || '-') : '';
+        const compositeKey = `${grpVal}||${item.nip}||${item.nama}`;
+
+        if (!groupedMap.has(compositeKey)) {
+          groupedMap.set(compositeKey, {
+            bulan: item.bulan || '-',
+            lokasi: item.lokasi || '-',
+            nama: item.nama || '-',
+            nip: item.nip || '-',
+            total: 0,
+            uh: 0,
+            transport: 0,
+            penginapan: 0,
+            durasi: 0,
+            jumlahPerjadin: 0
+          });
+        }
+        const entry = groupedMap.get(compositeKey);
+        entry.total += Number(item.total) || 0;
+        entry.uh += Number(item.uh) || 0;
+        entry.transport += Number(item.transport) || 0;
+        entry.penginapan += Number(item.penginapan) || 0;
+        entry.durasi += Number(item.durasi) || 0;
+        entry.jumlahPerjadin += Number(item.jumlahPerjadin) || 1;
+      });
+
+      const rows = Array.from(groupedMap.values());
+
+      // Sort
+      rows.sort((a, b) => {
+        const valA = a[sortState.key];
+        const valB = b[sortState.key];
+        if (typeof valA === 'number' && typeof valB === 'number') {
+          return sortState.asc ? valA - valB : valB - valA;
+        }
+        return sortState.asc
+          ? String(valA).localeCompare(String(valB), 'id')
+          : String(valB).localeCompare(String(valA), 'id');
+      });
+
+      // Render Body
+      let bodyHtml = '';
+      rows.forEach(r => {
+        bodyHtml += '<tr>';
+        if (groupBy !== 'none') {
+          bodyHtml += `<td>${r[groupBy]}</td>`;
+        }
+        bodyHtml += `<td>${r.nama}</td>`;
+        bodyHtml += `<td>${r.nip}</td>`;
+        activeMetrics.forEach(m => {
+          bodyHtml += `<td class="num">${formatNumber(r[m.key], m.isCurrency)}</td>`;
+        });
+        bodyHtml += '</tr>';
+      });
+
+      tableBody.innerHTML = bodyHtml;
+    }
+
+    // Event Listeners
+    searchInput.addEventListener('input', renderTable);
+    groupBySelect.addEventListener('change', renderTable);
+    checkboxContainer.addEventListener('change', renderTable);
+
+    // Load Data from Google Apps Script backend
+    document.addEventListener('DOMContentLoaded', () => {
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(data => {
+            rawData = Array.isArray(data) ? data : [];
+            renderTable();
+          })
+          .withFailureHandler(err => {
+            tableBody.innerHTML = `<tr><td class="status-msg">Gagal memuat data: ${err.message}</td></tr>`;
+          })
+          .getPivotData();
+      } else {
+        // Fallback preview data when opened outside Apps Script
+        rawData = [];
+        renderTable();
+      }
     });
-
-    async function fetchSheetData() {
-      const statusEl = document.getElementById('status');
-      const tableContainer = document.getElementById('tableContainer');
-      const kpiStrip = document.getElementById('kpiStrip');
-      const refreshBtn = document.getElementById('refreshBtn');
-
-      refreshBtn.disabled = true;
-      statusEl.style.display = 'flex';
-      statusEl.innerHTML = '<div class="spinner"></div><span>Memuat data spreadsheet...</span>';
-      tableContainer.style.display = 'none';
-      kpiStrip.style.display = 'none';
-
-      try {
-        const response = await fetch(API_URL, { method: 'GET', redirect: 'follow' });
-        if (!response.ok) throw new Error('Kesalahan HTTP ' + response.status);
-
-        const result = await response.json();
-        if (result.status !== 'success') throw new Error(result.message || 'Gagal memproses data');
-
-        rawData = result.data || [];
-        tripsByParticipant = new Map();
-        rawData.forEach(row => {
-          if (!tripsByParticipant.has(row.nama)) tripsByParticipant.set(row.nama, []);
-          tripsByParticipant.get(row.nama).push(row);
-        });
-
-        statusEl.style.display = 'none';
-        tableContainer.style.display = 'block';
-        kpiStrip.style.display = 'grid';
-        renderPivot();
-      } catch (err) {
-        statusEl.innerHTML = `<span style="color:#dc2626;">Gagal memuat data: ${escapeHtml(err.message)}. Pastikan Web App Apps Script sudah di-deploy dengan akses "Anyone".</span>`;
-      } finally {
-        refreshBtn.disabled = false;
-      }
-    }
-
-    function handleSearch() {
-      const val = document.getElementById('searchInput').value;
-      document.getElementById('clearSearchBtn').style.display = val ? 'block' : 'none';
-      renderPivot();
-    }
-
-    function clearSearch() {
-      document.getElementById('searchInput').value = '';
-      document.getElementById('clearSearchBtn').style.display = 'none';
-      renderPivot();
-    }
-
-    function resetSortAndRender() {
-      sortState = { type: 'nama', colKey: null, metric: null, dir: 'asc' };
-      renderPivot();
-    }
-
-    function toggleSort(type, colKey = null, metric = null) {
-      if (sortState.type === type && sortState.colKey === colKey && sortState.metric === metric) {
-        sortState.dir = sortState.dir === 'asc' ? 'desc' : 'asc';
-      } else {
-        sortState = {
-          type,
-          colKey,
-          metric,
-          dir: (type === 'nama' || type === 'nip') ? 'asc' : 'desc'
-        };
-      }
-      renderPivot();
-    }
-
-    function getSortIndicator(type, colKey = null, metric = null) {
-      const isMatch = sortState.type === type && sortState.colKey === colKey && sortState.metric === metric;
-      if (!isMatch) return '<span class="sort-icon">⇅</span>';
-      return `<span class="sort-icon">${sortState.dir === 'asc' ? '▲' : '▼'}</span>`;
-    }
-
-    function isSortActive(type, colKey = null, metric = null) {
-      return (sortState.type === type && sortState.colKey === colKey && sortState.metric === metric) ? 'active-sort' : '';
-    }
-
-    function openParticipantModal(encodedName) {
-      const nama = decodeURIComponent(encodedName);
-      const trips = tripsByParticipant.get(nama) || [];
-      if (trips.length === 0) return;
-
-      const nip = trips.find(t => t.nip)?.nip || '-';
-      document.getElementById('modalParticipantName').textContent = nama;
-      document.getElementById('modalParticipantNip').textContent = `NIP: ${nip}`;
-
-      const totals = trips.reduce((acc, t) => {
-        acc.durasi += Number(t.durasi) || 0;
-        acc.uh += Number(t.uh) || 0;
-        acc.transport += Number(t.transport) || 0;
-        acc.penginapan += Number(t.penginapan) || 0;
-        acc.total += Number(t.total) || 0;
-        return acc;
-      }, { durasi: 0, uh: 0, transport: 0, penginapan: 0, total: 0 });
-
-      document.getElementById('modalSummaryStrip').innerHTML = `
-        <div class="modal-kpi-pill">Perjalanan: <strong>${trips.length}x</strong></div>
-        <div class="modal-kpi-pill">Durasi: <strong>${NUM_FMT.format(totals.durasi)} Hari</strong></div>
-        <div class="modal-kpi-pill">UH: <strong>Rp ${NUM_FMT.format(totals.uh)}</strong></div>
-        <div class="modal-kpi-pill">Transport: <strong>Rp ${NUM_FMT.format(totals.transport)}</strong></div>
-        <div class="modal-kpi-pill">Total: <strong>Rp ${NUM_FMT.format(totals.total)}</strong></div>
-      `;
-
-      const rowsHtml = trips.map((t, idx) => {
-        const bulanId = MONTH_ID_MAP[t.helperMonth] || t.helperMonth;
-        return `
-          <tr>
-            <td>${idx + 1}</td>
-            <td>${escapeHtml(bulanId)}</td>
-            <td><span class="lokus-badge">${escapeHtml(t.lokus)}</span></td>
-            <td>${escapeHtml(t.berangkat)}</td>
-            <td>${escapeHtml(t.pulang)}</td>
-            <td class="num">${formatNumber(t.durasi)}</td>
-            <td class="num">${formatNumber(t.uh)}</td>
-            <td class="num">${formatNumber(t.transport)}</td>
-            <td class="num">${formatNumber(t.penginapan)}</td>
-            <td class="num total-cell">${formatNumber(t.total)}</td>
-          </tr>`;
-      }).join('');
-
-      document.getElementById('modalDetailTable').innerHTML = `
-        <thead>
-          <tr>
-            <th>No</th>
-            <th>Bulan</th>
-            <th>Tujuan</th>
-            <th>Berangkat</th>
-            <th>Pulang</th>
-            <th class="num">Durasi</th>
-            <th class="num">UH (Rp)</th>
-            <th class="num">Transport (Rp)</th>
-            <th class="num">Penginapan 30%</th>
-            <th class="num">Total (Rp)</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${rowsHtml}
-          <tr style="background:#f1f5f9; font-weight:700;">
-            <td colspan="5">Total (${trips.length} Perjalanan Dinas)</td>
-            <td class="num">${formatNumber(totals.durasi)}</td>
-            <td class="num">${formatNumber(totals.uh)}</td>
-            <td class="num">${formatNumber(totals.transport)}</td>
-            <td class="num">${formatNumber(totals.penginapan)}</td>
-            <td class="num">${formatNumber(totals.total)}</td>
-          </tr>
-        </tbody>`;
-
-      document.getElementById('detailModal').classList.add('open');
-    }
-
-    function closeDetailModal() {
-      document.getElementById('detailModal').classList.remove('open');
-    }
-
-    function handleBackdropClick(e) {
-      if (e.target.id === 'detailModal') closeDetailModal();
-    }
-
-    function renderPivot() {
-      const colDim = document.getElementById('colDimension').value;
-      const showNip = document.getElementById('chkNip').checked;
-      const search = document.getElementById('searchInput').value.toLowerCase().trim();
-
-      const extraMetrics = Array.from(document.querySelectorAll('.metric-chk:checked')).map(cb => cb.value);
-      const selectedMetrics = [...extraMetrics, 'total'];
-
-      const filtered = search
-        ? rawData.filter(r => (r.nama || '').toLowerCase().includes(search) || (r.nip || '').toLowerCase().includes(search))
-        : rawData;
-
-      let colKeys = [];
-      if (colDim !== 'none') {
-        colKeys = Array.from(new Set(filtered.map(r => r[colDim])));
-        if (colDim === 'helperMonth') {
-          colKeys.sort((a, b) => {
-            const idxA = MONTH_ORDER.indexOf(a);
-            const idxB = MONTH_ORDER.indexOf(b);
-            if (idxA === -1 && idxB === -1) return a.localeCompare(b);
-            if (idxA === -1) return 1;
-            if (idxB === -1) return -1;
-            return idxA - idxB;
-          });
-        } else {
-          colKeys.sort();
-        }
-      }
-
-      const participantsMap = new Map();
-      filtered.forEach(row => {
-        let p = participantsMap.get(row.nama);
-        if (!p) {
-          p = {
-            nama: row.nama,
-            nip: row.nip,
-            byCol: {},
-            rowTotals: { total: 0, uh: 0, transport: 0, penginapan: 0, durasi: 0, count: 0 }
-          };
-          participantsMap.set(row.nama, p);
-        }
-        if (!p.nip && row.nip) p.nip = row.nip;
-
-        const cKey = colDim === 'none' ? 'ALL' : row[colDim];
-        if (!p.byCol[cKey]) {
-          p.byCol[cKey] = { total: 0, uh: 0, transport: 0, penginapan: 0, durasi: 0, count: 0 };
-        }
-
-        ['total', 'uh', 'transport', 'penginapan', 'durasi'].forEach(m => {
-          const v = Number(row[m]) || 0;
-          p.byCol[cKey][m] += v;
-          p.rowTotals[m] += v;
-        });
-        p.byCol[cKey].count += 1;
-        p.rowTotals.count += 1;
-      });
-
-      const participants = Array.from(participantsMap.values()).sort((a, b) => {
-        let cmp = 0;
-        if (sortState.type === 'nama') {
-          cmp = a.nama.localeCompare(b.nama);
-        } else if (sortState.type === 'nip') {
-          cmp = (a.nip || '').localeCompare(b.nip || '');
-        } else if (sortState.type === 'colMetric') {
-          const valA = a.byCol[sortState.colKey]?.[sortState.metric] || 0;
-          const valB = b.byCol[sortState.colKey]?.[sortState.metric] || 0;
-          cmp = valA - valB;
-        } else if (sortState.type === 'totalMetric') {
-          cmp = (a.rowTotals[sortState.metric] || 0) - (b.rowTotals[sortState.metric] || 0);
-        }
-        if (cmp === 0) cmp = a.nama.localeCompare(b.nama);
-        return sortState.dir === 'asc' ? cmp : -cmp;
-      });
-
-      const rowSpan = colDim === 'none' ? 1 : 2;
-      let thead = `<thead><tr>
-        <th class="sticky-col-1 sortable ${isSortActive('nama')}" rowspan="${rowSpan}" onclick="toggleSort('nama')">
-          Nama ${getSortIndicator('nama')}
-        </th>`;
-
-      if (showNip) {
-        thead += `<th class="nip-col sortable ${isSortActive('nip')}" rowspan="${rowSpan}" onclick="toggleSort('nip')">
-                    NIP ${getSortIndicator('nip')}
-                  </th>`;
-      }
-
-      if (colDim === 'none') {
-        selectedMetrics.forEach(m => {
-          thead += `<th class="sortable ${isSortActive('totalMetric', null, m)}" onclick="toggleSort('totalMetric', null, '${m}')">
-                      ${METRIC_LABELS[m]} ${getSortIndicator('totalMetric', null, m)}
-                    </th>`;
-        });
-      } else {
-        colKeys.forEach(ck => {
-          thead += `<th class="group-header" colspan="${selectedMetrics.length}">${escapeHtml(formatGroupLabel(colDim, ck))}</th>`;
-        });
-        thead += `<th class="group-header total-group" colspan="${selectedMetrics.length}">Total Keseluruhan</th></tr><tr>`;
-
-        colKeys.forEach(ck => {
-          const safeCk = ck.replace(/'/g, "\'");
-          selectedMetrics.forEach(m => {
-            thead += `<th class="sortable ${isSortActive('colMetric', ck, m)}" onclick="toggleSort('colMetric', '${safeCk}', '${m}')">
-                        ${METRIC_LABELS[m]} ${getSortIndicator('colMetric', ck, m)}
-                      </th>`;
-          });
-        });
-
-        selectedMetrics.forEach(m => {
-          thead += `<th class="sortable ${isSortActive('totalMetric', null, m)}" onclick="toggleSort('totalMetric', null, '${m}')">
-                      ${METRIC_LABELS[m]} ${getSortIndicator('totalMetric', null, m)}
-                    </th>`;
-        });
-      }
-      thead += '</tr></thead>';
-
-      const grandTotalsByCol = {};
-      colKeys.forEach(ck => {
-        grandTotalsByCol[ck] = { total: 0, uh: 0, transport: 0, penginapan: 0, durasi: 0, count: 0 };
-      });
-      const overallGrandTotal = { total: 0, uh: 0, transport: 0, penginapan: 0, durasi: 0, count: 0 };
-
-      const rowsHtml = participants.map(p => {
-        const encodedNama = encodeURIComponent(p.nama);
-        let rowCells = `<td class="sticky-col-1">
-          <span class="participant-link" onclick="openParticipantModal('${encodedNama}')" title="${escapeHtml(p.nama)} — Klik untuk melihat rincian">
-            <span class="participant-name-text">${escapeHtml(p.nama)}</span>
-            <span class="trip-pill">${p.rowTotals.count}x</span>
-          </span>
-        </td>`;
-
-        if (showNip) {
-          rowCells += `<td class="nip-col">${escapeHtml(p.nip || '-')}</td>`;
-        }
-
-        if (colDim === 'none') {
-          selectedMetrics.forEach(m => {
-            const val = p.rowTotals[m];
-            overallGrandTotal[m] += val;
-            rowCells += `<td class="num ${m === 'total' ? 'total-col' : ''} ${val === 0 ? 'zero' : ''}">${formatNumber(val)}</td>`;
-          });
-        } else {
-          colKeys.forEach(ck => {
-            const cellGroup = p.byCol[ck] || { total: 0, uh: 0, transport: 0, penginapan: 0, durasi: 0, count: 0 };
-            selectedMetrics.forEach(m => {
-              const val = cellGroup[m];
-              grandTotalsByCol[ck][m] += val;
-              rowCells += `<td class="num ${val === 0 ? 'zero' : ''}">${formatNumber(val)}</td>`;
-            });
-          });
-          selectedMetrics.forEach(m => {
-            const val = p.rowTotals[m];
-            overallGrandTotal[m] += val;
-            rowCells += `<td class="num total-col ${val === 0 ? 'zero' : ''}">${formatNumber(val)}</td>`;
-          });
-        }
-        return `<tr>${rowCells}</tr>`;
-      }).join('');
-
-      const totalTripsCount = participants.reduce((sum, p) => sum + p.rowTotals.count, 0);
-      document.getElementById('kpiParticipants').textContent = NUM_FMT.format(participants.length);
-      document.getElementById('kpiTrips').textContent = NUM_FMT.format(totalTripsCount);
-      document.getElementById('kpiTotal').textContent = 'Rp ' + NUM_FMT.format(overallGrandTotal.total);
-
-      let footerCells = `<td class="sticky-col-1" title="Total Keseluruhan (${participants.length} Peserta)">Total (${participants.length} Peserta)</td>`;
-      if (showNip) footerCells += '<td class="nip-col"></td>';
-
-      if (colDim === 'none') {
-        selectedMetrics.forEach(m => {
-          footerCells += `<td class="num">${formatNumber(overallGrandTotal[m])}</td>`;
-        });
-      } else {
-        colKeys.forEach(ck => {
-          selectedMetrics.forEach(m => {
-            footerCells += `<td class="num">${formatNumber(grandTotalsByCol[ck][m])}</td>`;
-          });
-        });
-        selectedMetrics.forEach(m => {
-          footerCells += `<td class="num">${formatNumber(overallGrandTotal[m])}</td>`;
-        });
-      }
-
-      document.getElementById('pivotTable').innerHTML = `${thead}<tbody>${rowsHtml}<tr class="grand-total-row">${footerCells}</tr></tbody>`;
-    }
   </script>
 </body>
 </html>
