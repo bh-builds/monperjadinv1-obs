@@ -1397,7 +1397,7 @@ tr.grand-total-row td.sticky-col-1 {
     font-size: 12.5px;
   }
 
-  /* KPI Strip: keep 1 row proportional on tablet/wide mobile (>= 425px) */
+  /* KPI Strip: keep 1 row proportional on tablet/wide mobile (> 525px) */
   .kpi-strip {
     gap: 8px;
     margin-bottom: 12px;
@@ -1556,13 +1556,7 @@ tr.grand-total-row td.sticky-col-1 {
   }
 }
 
-@media (max-width: 480px) {
-  .checkbox-wrapper-15 {
-    flex: 1 1 calc(50% - 6px);
-  }
-}
-
-@media (max-width: 424px) {
+@media (max-width: 525px) {
   .kpi-strip {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1572,6 +1566,12 @@ tr.grand-total-row td.sticky-col-1 {
 
   .kpi-card.highlight {
     grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 480px) {
+  .checkbox-wrapper-15 {
+    flex: 1 1 calc(50% - 6px);
   }
 }
 
