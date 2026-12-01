@@ -4,7 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Rekap Perjadin — Dit Prodis Alkes</title>
-  <link rel="icon" type="image/png" href="./favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -220,7 +219,7 @@
 
         statusEl.style.display = 'none';
         tableContainer.style.display = 'block';
-        kpiStrip.style.display = 'grid';
+        kpiStrip.style.display = '';
         renderPivot();
       } catch (err) {
         statusEl.innerHTML = `<span style="color:#dc2626;">Gagal memuat data: ${escapeHtml(err.message)}. Pastikan Web App Apps Script sudah di-deploy dengan akses "Anyone".</span>`;
