@@ -191,8 +191,12 @@ button.nav-btn:hover {
    Streamlined KPI Strip
    ========================================================================== */
 .kpi-strip {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  justify-content: flex-start;
+  width: fit-content;
+  max-width: 100%;
   gap: 10px;
   margin-bottom: 14px;
 }
@@ -201,6 +205,7 @@ button.nav-btn:hover {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex: 0 1 auto;
   background: #f8fafc;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -214,7 +219,6 @@ button.nav-btn:hover {
 }
 
 .kpi-card.highlight {
-  grid-column: 1 / -1;
   background: linear-gradient(135deg, #f0fdfb 0%, #f8fafc 100%);
   border-color: #bfeae4;
 }
@@ -1393,9 +1397,8 @@ tr.grand-total-row td.sticky-col-1 {
     font-size: 12.5px;
   }
 
-  /* KPI Strip: 2 columns on top, full-width Realisasi on bottom */
+  /* KPI Strip: keep 1 row proportional on tablet/wide mobile (>= 425px) */
   .kpi-strip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     margin-bottom: 12px;
   }
@@ -1403,10 +1406,6 @@ tr.grand-total-row td.sticky-col-1 {
   .kpi-card {
     padding: 8px 10px;
     gap: 8px;
-  }
-
-  .kpi-card.highlight {
-    grid-column: 1 / -1;
   }
 
   .kpi-icon {
@@ -1560,6 +1559,19 @@ tr.grand-total-row td.sticky-col-1 {
 @media (max-width: 480px) {
   .checkbox-wrapper-15 {
     flex: 1 1 calc(50% - 6px);
+  }
+}
+
+@media (max-width: 424px) {
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 8px;
+  }
+
+  .kpi-card.highlight {
+    grid-column: 1 / -1;
   }
 }
 
