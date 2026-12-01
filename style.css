@@ -468,8 +468,8 @@ input[type="date"]:focus {
 .checkbox-wrapper-15 {
   display: inline-flex;
   align-items: center;
-  flex: 1 1 clamp(92px, 11vw, 136px);
-  min-width: 0;
+  flex: 0 0 auto;
+  width: auto;
 }
 
 .checkbox-wrapper-15 .cbx {
@@ -479,14 +479,12 @@ input[type="date"]:focus {
   display: inline-flex;
   align-items: center;
   justify-content: flex-start;
-  width: 100%;
-  min-width: 0;
+  width: auto;
   min-height: 34px;
   padding: 5px 10px 5px 7px;
   background: #ffffff;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  overflow: hidden;
   transition: all 0.15s ease;
   touch-action: manipulation;
 }
@@ -550,16 +548,13 @@ input[type="date"]:focus {
 }
 
 .checkbox-wrapper-15 .cbx span:last-child {
-  flex: 1 1 auto;
-  min-width: 0;
+  flex: 0 0 auto;
   margin-left: 6px;
   font-size: 12.5px;
   font-weight: 500;
   color: var(--text-secondary);
   transition: color 0.15s ease;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .checkbox-wrapper-15 .cbx:hover span:first-child {
@@ -1365,7 +1360,10 @@ tr.grand-total-row td.sticky-col-1 {
     flex-wrap: wrap;
   }
   .control-group.column-chips-group {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: thin;
   }
   .control-divider {
     display: none;
@@ -1469,22 +1467,26 @@ tr.grand-total-row td.sticky-col-1 {
     min-width: 150px;
   }
 
-  /* Proportional wrapping chip grid for column checkboxes on Rekap page */
+  /* Single row above 600px with auto width per text label */
   .control-group.column-chips-group {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     justify-content: flex-start;
     gap: 6px;
     padding-top: 8px;
+    border-top: 1px solid var(--border);
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: thin;
   }
 
   .control-group.column-chips-group .control-label {
-    flex: 1 1 100%;
-    margin-bottom: 2px;
+    flex: 0 0 auto;
+    margin-right: 4px;
   }
 
   .checkbox-wrapper-15 {
-    flex: 1 1 calc(33.333% - 6px);
-    min-width: 96px;
+    flex: 0 0 auto;
+    width: auto;
   }
 
   .period-controls {
@@ -1574,6 +1576,18 @@ tr.grand-total-row td.sticky-col-1 {
   }
 }
 
+@media (max-width: 600px) {
+  .control-group.column-chips-group {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+
+  .control-group.column-chips-group .control-label {
+    flex: 1 1 100%;
+    margin-bottom: 2px;
+  }
+}
+
 @media (max-width: 525px) {
   .kpi-strip {
     display: grid;
@@ -1584,12 +1598,6 @@ tr.grand-total-row td.sticky-col-1 {
 
   .kpi-card.highlight {
     grid-column: 1 / -1;
-  }
-}
-
-@media (max-width: 480px) {
-  .checkbox-wrapper-15 {
-    flex: 1 1 calc(50% - 6px);
   }
 }
 
