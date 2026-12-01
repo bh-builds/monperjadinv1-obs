@@ -192,7 +192,7 @@ button.nav-btn:hover {
    ========================================================================== */
 .kpi-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, max-content));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   margin-bottom: 14px;
 }
@@ -214,6 +214,7 @@ button.nav-btn:hover {
 }
 
 .kpi-card.highlight {
+  grid-column: 1 / -1;
   background: linear-gradient(135deg, #f0fdfb 0%, #f8fafc 100%);
   border-color: #bfeae4;
 }
@@ -241,10 +242,14 @@ button.nav-btn:hover {
   display: flex;
   flex-direction: column;
   gap: 1px;
+  flex: 1 1 auto;
   min-width: 0;
+  overflow: hidden;
 }
 
 .kpi-label {
+  display: block;
+  max-width: 100%;
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
@@ -256,11 +261,15 @@ button.nav-btn:hover {
 }
 
 .kpi-value {
+  display: block;
+  max-width: 100%;
   font-family: var(--font-mono);
   font-size: 14.5px;
   font-weight: 700;
   color: var(--text-main);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* ==========================================================================
@@ -457,11 +466,13 @@ input[type="date"]:focus {
   align-items: center;
   justify-content: flex-start;
   width: 100%;
+  min-width: 0;
   min-height: 34px;
   padding: 5px 10px 5px 7px;
   background: #ffffff;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
+  overflow: hidden;
   transition: all 0.15s ease;
   touch-action: manipulation;
 }
@@ -525,12 +536,16 @@ input[type="date"]:focus {
 }
 
 .checkbox-wrapper-15 .cbx span:last-child {
+  flex: 1 1 auto;
+  min-width: 0;
   margin-left: 6px;
   font-size: 12.5px;
   font-weight: 500;
   color: var(--text-secondary);
   transition: color 0.15s ease;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .checkbox-wrapper-15 .cbx:hover span:first-child {
@@ -1549,10 +1564,6 @@ tr.grand-total-row td.sticky-col-1 {
 }
 
 @media (max-width: 400px) {
-  .kpi-strip {
-    grid-template-columns: 1fr;
-  }
-
   #pivotTable th.sticky-col-1,
   #pivotTable td.sticky-col-1 {
     width: 136px;
