@@ -297,8 +297,8 @@ button.nav-btn:hover {
   flex-direction: column;
   align-items: stretch;
   gap: 6px;
-  flex: 1 1 clamp(240px, 34vw, 480px);
-  min-width: 0;
+  flex: 0 1 clamp(220px, 24vw, 320px);
+  min-width: 210px;
 }
 
 .search-helper-text {
@@ -313,33 +313,34 @@ button.nav-btn:hover {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  flex: 2 1 auto;
+  flex: 1 1 auto;
   justify-content: flex-end;
   gap: 10px 14px;
   min-width: 0;
 }
 
 .controls-left {
-  gap: 10px 16px;
+  flex-wrap: nowrap;
+  gap: 8px 12px;
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 
 .control-group {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 6px;
   min-width: 0;
+  flex: 0 0 auto;
 }
 
 .control-group.column-chips-group {
-  display: flex;
-  flex-wrap: wrap;
+  display: inline-flex;
+  flex-wrap: nowrap;
   align-items: center;
-  flex: 1 1 100%;
-  gap: 8px;
-  width: 100%;
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
+  flex: 0 0 auto;
+  gap: 6px;
 }
 
 .control-group.column-chips-group .control-label {
@@ -1351,7 +1352,7 @@ tr.grand-total-row td.sticky-col-1 {
 /* ==========================================================================
    Responsive Breakpoints (Tablet & Mobile)
    ========================================================================== */
-@media (max-width: 1040px) {
+@media (max-width: 1200px) {
   .controls-search-col {
     flex: 1 1 100%;
   }
@@ -1359,6 +1360,12 @@ tr.grand-total-row td.sticky-col-1 {
   .controls-right {
     flex: 1 1 100%;
     justify-content: flex-start;
+  }
+  .controls-left {
+    flex-wrap: wrap;
+  }
+  .control-group.column-chips-group {
+    flex-wrap: wrap;
   }
   .control-divider {
     display: none;
@@ -1453,6 +1460,7 @@ tr.grand-total-row td.sticky-col-1 {
 
   .control-group {
     width: 100%;
+    flex-wrap: wrap;
     justify-content: space-between;
   }
 
