@@ -1601,3 +1601,49 @@ tr.grand-total-row td.sticky-col-1 {
     max-width: 136px;
   }
 }
+
+/* V10: responsive control panels; scoped to preserve other components. */
+.controls.controls-rekap, .controls.controls-calendar {
+  display:grid; grid-template-columns:minmax(0, 7fr) minmax(0, 3fr);
+  align-items:start; gap:12px; padding:16px;
+}
+.controls.controls-calendar {grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr));}
+.controls .controls-left, .controls .controls-right {display:contents;}
+.controls .controls-search-col {min-width:0; gap:6px;}
+.controls .control-group {display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; width:100%; min-width:0; gap:6px;}
+.controls .control-group select {width:100%; min-width:0; min-height:38px;}
+.controls .search-box input[type="search"] {min-height:38px;}
+.controls .column-chips-group, .controls .period-group, .controls .search-helper-text {grid-column:1/-1;}
+.controls .column-chips-group, .controls .period-group {border-top:1px solid var(--border); padding-top:12px;}
+.controls .column-chip-grid {display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px;}
+.controls .checkbox-wrapper-15 {position:relative; min-width:0;}
+.controls .checkbox-wrapper-15 .cbx {min-height:36px; height:100%; overflow:visible;}
+.controls .checkbox-wrapper-15 .cbx span:last-child {white-space:normal; overflow:visible; overflow-wrap:anywhere; text-overflow:clip;}
+.controls .inp-cbx {position:absolute; width:1px; height:1px; opacity:0;}
+.controls .inp-cbx:focus-visible + .cbx {outline:2px solid var(--primary); outline-offset:2px;}
+.controls .column-disclosure {display:none;}
+.controls .period-group {align-items:center;}
+.controls .period-controls {display:flex; flex-wrap:nowrap; justify-content:center; align-items:center; width:100%; min-width:0; gap:6px;}
+.controls .period-controls select, .controls .period-controls input[type="date"] {width:auto; min-width:0; flex:0 1 auto; max-width:100%; min-height:38px;}
+.controls .period-controls .nav-btn {flex:0 0 auto; min-width:38px; min-height:38px;}
+.controls .period-badge {white-space:normal; text-align:center;}
+@media(max-width:991px) {
+  .controls.controls-rekap, .controls.controls-calendar {grid-template-columns:repeat(2,minmax(0,1fr)); padding:12px; gap:10px;}
+  .controls .controls-search-col {grid-column:1/-1;}
+  .controls-rekap .controls-left > .control-group:first-child {grid-column:1/-1;}
+  .controls .column-chip-grid {grid-template-columns:repeat(3,minmax(0,1fr));}
+  .controls .control-group select, .controls .search-box input[type="search"], .controls .period-controls input[type="date"], .controls .period-controls .nav-btn, .controls .checkbox-wrapper-15 .cbx {min-height:44px;}
+}
+@media(max-width:599px) {
+  .controls.controls-rekap, .controls.controls-calendar {padding:10px; gap:8px;}
+  .controls .column-chip-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .controls .column-heading {display:none;}
+  .controls .column-disclosure {display:block; width:100%;}
+  .controls .column-disclosure summary {cursor:pointer; min-height:44px; padding:12px; border:1px solid var(--border-strong); border-radius:var(--radius-sm); background:#fff; font-weight:600; color:var(--text-main);}
+  .controls .column-disclosure:not([open]) ~ .column-chip-grid {display:none;}
+  .controls .control-group select, .controls .search-box input[type="search"], .controls .period-controls input[type="date"] {font-size:16px;}
+  .controls .period-controls .nav-btn {min-width:44px; padding:0;}
+  .controls .period-controls select {padding-inline:4px;}
+  .controls .clear-search {min-width:44px; min-height:44px; right:0;}
+  .controls .search-box input[type="search"] {padding-right:44px;}
+}

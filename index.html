@@ -54,9 +54,9 @@
       </div>
     </div>
 
-    <div class="controls">
+    <div class="controls controls-rekap">
       <div class="controls-search-col">
-        <p class="search-helper-text">Klik nama pegawai untuk melihat rincian perjalanan • Klik judul kolom untuk mengurutkan</p>
+        <label class="control-label" for="searchInput">Cari Pegawai</label>
         <div class="search-box">
           <span class="search-icon">🔍</span>
           <input type="search" id="searchInput" placeholder="Cari Nama atau NIP..." oninput="handleSearch()">
@@ -74,13 +74,16 @@
           </select>
         </div>
 
-        <div class="control-divider"></div>
 
         <div class="control-group column-chips-group">
-          <span class="control-label">Kolom</span>
+          <details class="column-disclosure">
+            <summary>Tampilkan Kolom</summary>
+          </details>
+          <span class="control-label column-heading">Tampilkan Kolom</span>
+          <div class="column-chip-grid">
 
           <div class="checkbox-wrapper-15">
-            <input class="inp-cbx" id="chkNip" type="checkbox" checked onchange="renderPivot()" style="display: none;">
+            <input class="inp-cbx" id="chkNip" type="checkbox" checked onchange="renderPivot()">
             <label class="cbx" for="chkNip">
               <span><svg viewBox="0 0 12 9"><polyline points="1 5 4 8 11 1"></polyline></svg></span>
               <span>NIP</span>
@@ -88,7 +91,7 @@
           </div>
 
           <div class="checkbox-wrapper-15">
-            <input class="inp-cbx metric-chk" id="chkUh" type="checkbox" value="uh" onchange="renderPivot()" style="display: none;">
+            <input class="inp-cbx metric-chk" id="chkUh" type="checkbox" value="uh" onchange="renderPivot()">
             <label class="cbx" for="chkUh">
               <span><svg viewBox="0 0 12 9"><polyline points="1 5 4 8 11 1"></polyline></svg></span>
               <span>UH</span>
@@ -96,7 +99,7 @@
           </div>
 
           <div class="checkbox-wrapper-15">
-            <input class="inp-cbx metric-chk" id="chkTransport" type="checkbox" value="transport" onchange="renderPivot()" style="display: none;">
+            <input class="inp-cbx metric-chk" id="chkTransport" type="checkbox" value="transport" onchange="renderPivot()">
             <label class="cbx" for="chkTransport">
               <span><svg viewBox="0 0 12 9"><polyline points="1 5 4 8 11 1"></polyline></svg></span>
               <span>Transport</span>
@@ -104,7 +107,7 @@
           </div>
 
           <div class="checkbox-wrapper-15">
-            <input class="inp-cbx metric-chk" id="chkPenginapan" type="checkbox" value="penginapan" onchange="renderPivot()" style="display: none;">
+            <input class="inp-cbx metric-chk" id="chkPenginapan" type="checkbox" value="penginapan" onchange="renderPivot()">
             <label class="cbx" for="chkPenginapan">
               <span><svg viewBox="0 0 12 9"><polyline points="1 5 4 8 11 1"></polyline></svg></span>
               <span>Penginapan 30%</span>
@@ -112,7 +115,7 @@
           </div>
 
           <div class="checkbox-wrapper-15">
-            <input class="inp-cbx metric-chk" id="chkDurasi" type="checkbox" value="durasi" onchange="renderPivot()" style="display: none;">
+            <input class="inp-cbx metric-chk" id="chkDurasi" type="checkbox" value="durasi" onchange="renderPivot()">
             <label class="cbx" for="chkDurasi">
               <span><svg viewBox="0 0 12 9"><polyline points="1 5 4 8 11 1"></polyline></svg></span>
               <span>Durasi (Hari)</span>
@@ -120,14 +123,16 @@
           </div>
 
           <div class="checkbox-wrapper-15">
-            <input class="inp-cbx metric-chk" id="chkCount" type="checkbox" value="count" onchange="renderPivot()" style="display: none;">
+            <input class="inp-cbx metric-chk" id="chkCount" type="checkbox" value="count" onchange="renderPivot()">
             <label class="cbx" for="chkCount">
               <span><svg viewBox="0 0 12 9"><polyline points="1 5 4 8 11 1"></polyline></svg></span>
               <span>Jumlah Perjadin</span>
             </label>
           </div>
+          </div>
         </div>
       </div>
+        <p class="search-helper-text">Klik nama pegawai untuk melihat rincian perjalanan • Klik judul kolom untuk mengurutkan</p>
     </div>
 
     <div id="status"><div class="spinner"></div><span>Memuat data...</span></div>

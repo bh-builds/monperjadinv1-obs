@@ -54,9 +54,9 @@
       </div>
     </div>
 
-    <div class="controls">
+    <div class="controls controls-calendar">
       <div class="controls-search-col">
-        <p class="search-helper-text">Pilih tampilan harian, mingguan, atau bulanan untuk memantau jadwal perjalanan dinas pegawai</p>
+        <label class="control-label" for="searchInput">Pencarian</label>
         <div class="search-box">
           <span class="search-icon">🔍</span>
           <input type="search" id="searchInput" placeholder="Cari Nama, NIP, atau Tujuan..." oninput="handleSearch()">
@@ -74,7 +74,6 @@
           </select>
         </div>
 
-        <div class="control-divider"></div>
 
         <div class="control-group">
           <label class="control-label" for="lokusFilter">Tujuan</label>
@@ -83,23 +82,23 @@
           </select>
         </div>
 
-        <div class="control-divider"></div>
 
-        <div class="control-group">
+        <div class="control-group period-group">
           <span class="control-label">Periode</span>
           <div class="period-controls">
             <button type="button" class="nav-btn" onclick="stepPeriod(-1)" title="Sebelumnya" aria-label="Sebelumnya">‹</button>
 
             <input type="date" id="datePicker" onchange="onDatePickerChange()" aria-label="Pilih Tanggal">
-            <span class="period-badge" id="weekRangeBadge" style="display:none;">-</span>
 
             <select id="monthSelect" onchange="onMonthYearChange()" style="display:none;" aria-label="Pilih Bulan"></select>
             <select id="yearSelect" onchange="onMonthYearChange()" style="display:none;" aria-label="Pilih Tahun"></select>
 
             <button type="button" class="nav-btn" onclick="stepPeriod(1)" title="Berikutnya" aria-label="Berikutnya">›</button>
           </div>
+          <span class="period-badge" id="weekRangeBadge" style="display:none;">-</span>
         </div>
       </div>
+        <p class="search-helper-text">Pilih tampilan harian, mingguan, atau bulanan untuk memantau jadwal perjalanan dinas pegawai</p>
     </div>
 
     <div id="status"><div class="spinner"></div><span>Memuat data kalender...</span></div>
