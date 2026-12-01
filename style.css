@@ -1562,7 +1562,7 @@ tr.grand-total-row td.sticky-col-1 {
   }
 }
 
-@media (max-width: 425px) {
+@media (max-width: 424px) {
   .kpi-strip {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
