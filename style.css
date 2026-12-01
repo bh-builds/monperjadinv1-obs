@@ -1651,7 +1651,7 @@ tr.grand-total-row td.sticky-col-1 {
 /* V11: compact desktop toolbars; retain V10 touch layouts. */
 @media (min-width: 992px) {
   .controls.controls-rekap {
-    grid-template-columns: 280px 150px minmax(0, 1fr);
+    grid-template-columns: 220px 150px minmax(0, 1fr);
   }
   .controls-rekap .column-chips-group {
     grid-column: 3; border-top: 0; padding-top: 0;
@@ -1661,13 +1661,13 @@ tr.grand-total-row td.sticky-col-1 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .controls.controls-calendar {
-    grid-template-columns: 280px 170px 200px minmax(0, 1fr);
+    grid-template-columns: 220px 170px 200px minmax(0, 1fr);
     justify-content: start;
   }
 }
 @media (min-width: 1200px) {
   .controls.controls-calendar {
-    grid-template-columns: 280px 170px 200px minmax(0, 320px);
+    grid-template-columns: 220px 170px 200px minmax(0, 320px);
   }
   .controls-calendar .control-group.period-group {
     grid-column: 4; border-top: 0; padding-top: 0;
