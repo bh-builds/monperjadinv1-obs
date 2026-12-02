@@ -1683,3 +1683,39 @@ tr.grand-total-row td.sticky-col-1 {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
+
+/* ==========================================================================
+   Typography Refinements: Enlarged KPI Numerals & Subtle Control Text
+   ========================================================================== */
+.kpi-strip .kpi-value {
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+@media (max-width: 768px) {
+  .kpi-strip .kpi-value {
+    font-size: 16px;
+  }
+}
+
+#colDimension,
+.controls .column-disclosure,
+.controls .column-disclosure summary,
+#lokusFilter,
+#viewModeSelect,
+#datePicker {
+  font-size: 12px;
+  font-weight: 400;
+}
+
+@media (max-width: 599px) {
+  .controls .control-group select#colDimension,
+  .controls .control-group select#lokusFilter,
+  .controls .control-group select#viewModeSelect,
+  .controls .period-controls input[type="date"]#datePicker,
+  .controls .column-disclosure,
+  .controls .column-disclosure summary {
+    font-size: 13px;
+    font-weight: 400;
+  }
+}
