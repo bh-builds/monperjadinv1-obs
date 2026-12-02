@@ -1703,7 +1703,9 @@ tr.grand-total-row td.sticky-col-1 {
 .controls .column-disclosure summary,
 #lokusFilter,
 #viewModeSelect,
-#datePicker {
+#datePicker,
+#monthSelect,
+#yearSelect {
   font-size: 12px;
   font-weight: 400;
 }
@@ -1713,6 +1715,8 @@ tr.grand-total-row td.sticky-col-1 {
   .controls .control-group select#lokusFilter,
   .controls .control-group select#viewModeSelect,
   .controls .period-controls input[type="date"]#datePicker,
+  .controls .period-controls select#monthSelect,
+  .controls .period-controls select#yearSelect,
   .controls .column-disclosure,
   .controls .column-disclosure summary {
     font-size: 13px;
