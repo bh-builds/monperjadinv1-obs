@@ -1698,6 +1698,8 @@ tr.grand-total-row td.sticky-col-1 {
   }
 }
 
+#searchInput,
+.controls .search-box input[type="search"]#searchInput,
 #colDimension,
 .controls .column-disclosure,
 .controls .column-disclosure summary,
@@ -1711,6 +1713,7 @@ tr.grand-total-row td.sticky-col-1 {
 }
 
 @media (max-width: 599px) {
+  .controls .search-box input[type="search"]#searchInput,
   .controls .control-group select#colDimension,
   .controls .control-group select#lokusFilter,
   .controls .control-group select#viewModeSelect,
