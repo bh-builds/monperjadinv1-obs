@@ -74,14 +74,12 @@
           </select>
         </div>
 
-
         <div class="control-group">
           <label class="control-label" for="lokusFilter">Tujuan</label>
           <select id="lokusFilter" onchange="renderView()">
             <option value="">Semua Tujuan</option>
           </select>
         </div>
-
 
         <div class="control-group period-group">
           <span class="control-label">Periode</span>
@@ -98,7 +96,7 @@
           <span class="period-badge" id="weekRangeBadge" style="display:none;">-</span>
         </div>
       </div>
-        <p class="search-helper-text">Pilih tampilan harian, mingguan, atau bulanan untuk memantau jadwal perjalanan dinas pegawai</p>
+      <p class="search-helper-text">Pilih tampilan harian, mingguan, atau bulanan untuk memantau jadwal perjalanan dinas pegawai</p>
     </div>
 
     <div id="status"><div class="spinner"></div><span>Memuat data kalender...</span></div>
@@ -459,6 +457,7 @@
           <td class="num">${formatNumber(t.uh)}</td>
           <td class="num">${formatNumber(t.transport)}</td>
           <td class="num">${formatNumber(t.penginapan)}</td>
+          <td class="num">${formatNumber(t.representatif)}</td>
           <td class="num total-cell">${formatNumber(t.total)}</td>
         </tr>`).join('');
 
@@ -478,6 +477,7 @@
                 <th class="num">UH (Rp)</th>
                 <th class="num">Transport (Rp)</th>
                 <th class="num">Penginapan 30%</th>
+                <th class="num">Representatif</th>
                 <th class="num">Total (Rp)</th>
               </tr>
             </thead>
@@ -594,6 +594,7 @@
           <td>${escapeHtml(t.berangkat)}</td>
           <td>${escapeHtml(t.pulang)}</td>
           <td class="num">${formatNumber(t.durasi)} hr</td>
+          <td class="num">${formatNumber(t.representatif)}</td>
           <td class="num total-cell">${formatNumber(t.total)}</td>
         </tr>`).join('');
 
@@ -607,6 +608,7 @@
             <th>Berangkat</th>
             <th>Pulang</th>
             <th class="num">Durasi</th>
+            <th class="num">Representatif</th>
             <th class="num">Total (Rp)</th>
           </tr>
         </thead>
