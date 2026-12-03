@@ -1192,6 +1192,12 @@ tr.grand-total-row td.sticky-col-1 {
 /* ==========================================================================
    Details Modal (Shared across both pages)
    ========================================================================== */
+html:has(.modal-backdrop.open),
+body:has(.modal-backdrop.open) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -1201,6 +1207,8 @@ tr.grand-total-row td.sticky-col-1 {
   align-items: center;
   justify-content: center;
   padding: 16px;
+  overscroll-behavior: contain;
+  touch-action: none;
   z-index: 100;
 }
 
@@ -1310,6 +1318,8 @@ tr.grand-total-row td.sticky-col-1 {
 .modal-body {
   padding: 16px 20px 22px;
   overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
   -webkit-overflow-scrolling: touch;
 }
 
