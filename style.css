@@ -1615,7 +1615,7 @@ tr.grand-total-row td.sticky-col-1 {
 .controls .search-box input[type="search"] {min-height:38px;}
 .controls .column-chips-group, .controls .period-group, .controls .search-helper-text {grid-column:1/-1;}
 .controls .column-chips-group, .controls .period-group {border-top:1px solid var(--border); padding-top:12px;}
-.controls .column-chip-grid {display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px;}
+.controls .column-chip-grid {display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:8px;}
 .controls .checkbox-wrapper-15 {position:relative; min-width:0;}
 .controls .checkbox-wrapper-15 .cbx {min-height:36px; height:100%; overflow:visible;}
 .controls .checkbox-wrapper-15 .cbx span:last-child {white-space:normal; overflow:visible; overflow-wrap:anywhere; text-overflow:clip;}
@@ -1658,7 +1658,7 @@ tr.grand-total-row td.sticky-col-1 {
     align-items: stretch;
   }
   .controls-rekap .column-chip-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .controls.controls-calendar {
     grid-template-columns: 220px 170px 200px minmax(0, 1fr);
@@ -1680,7 +1680,7 @@ tr.grand-total-row td.sticky-col-1 {
 }
 @media (min-width: 1400px) {
   .controls-rekap .column-chip-grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(7, minmax(0, 1fr));
   }
 }
 
