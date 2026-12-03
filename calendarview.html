@@ -24,7 +24,7 @@
         <a class="back-btn" href="./index.html">
           <span>🏠</span> Kembali
         </a>
-        <button type="button" class="refresh-btn" id="refreshBtn" onclick="fetchSheetData()">
+        <button type="button" class="refresh-btn" id="refreshBtn" onclick="fetchSheetData(true)">
           <span>↻</span> Refresh Data
         </button>
       </div>
@@ -136,6 +136,7 @@
 
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbxnKC368E18uUWsiKqy1LAT1Cpp5OChatRnMi5LAx-QkleqGzLNcj28wLufZo7nb74yNA/exec';
+    const STORAGE_CACHE_KEY = 'monperjadin_data_v2';
 
     let rawData = [];
     let parsedTrips = [];
@@ -161,7 +162,35 @@
     const escapeHtml = (str) => String(str || '').replace(/[&<>"']/g, ch => ESC_MAP[ch]);
     const formatNumber = (val) => (!val || val === 0) ? '-' : NUM_FMT.format(Number(val));
 
-    window.addEventListener('DOMContentLoaded', fetchSheetData);
+    function normalizePayload(result) {
+      const list = result && Array.isArray(result.data) ? result.data : [];
+      if (result && result.compact) {
+        return list.map(r => ({
+          no: r[0] || '',
+          nama: r[1] || '',
+          nip: r[2] || '',
+          berangkat: r[3] || '',
+          pulang: r[4] || '',
+          durasi: Number(r[5]) || 0,
+          uh: Number(r[6]) || 0,
+          transport: Number(r[7]) || 0,
+          penginapan: Number(r[8]) || 0,
+          representatif: Number(r[9]) || 0,
+          lokus: r[10] || '',
+          total: Number(r[11]) || 0,
+          helperMonth: r[12] || ''
+        }));
+      }
+      return list;
+    }
+
+    function hydrateCalendar(rows) {
+      rawData = rows;
+      prepareTripsAndControls();
+      renderView();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => fetchSheetData(false));
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') closeDetailModal();
     });
@@ -209,35 +238,67 @@
       return new Date(d.getFullYear(), d.getMonth(), d.getDate() - diff);
     }
 
-    async function fetchSheetData() {
+    async function fetchSheetData(forceRefresh = false) {
       const statusEl = document.getElementById('status');
       const calContainer = document.getElementById('calendarContainer');
       const dailyContainer = document.getElementById('dailyContainer');
       const kpiStrip = document.getElementById('kpiStrip');
       const refreshBtn = document.getElementById('refreshBtn');
 
+      let cachedJson = null;
+      if (!forceRefresh) {
+        try {
+          cachedJson = localStorage.getItem(STORAGE_CACHE_KEY);
+          if (cachedJson) {
+            const cachedRows = JSON.parse(cachedJson);
+            if (Array.isArray(cachedRows)) {
+              hydrateCalendar(cachedRows);
+              statusEl.style.display = 'none';
+              kpiStrip.style.display = '';
+            } else {
+              cachedJson = null;
+            }
+          }
+        } catch (_) {
+          cachedJson = null;
+          localStorage.removeItem(STORAGE_CACHE_KEY);
+        }
+      }
+
+      if (!cachedJson) {
+        statusEl.style.display = 'flex';
+        statusEl.innerHTML = '<div class="spinner"></div><span>Memuat data kalender...</span>';
+        calContainer.style.display = 'none';
+        dailyContainer.style.display = 'none';
+        kpiStrip.style.display = 'none';
+      }
+
       refreshBtn.disabled = true;
-      statusEl.style.display = 'flex';
-      statusEl.innerHTML = '<div class="spinner"></div><span>Memuat data kalender...</span>';
-      calContainer.style.display = 'none';
-      dailyContainer.style.display = 'none';
-      kpiStrip.style.display = 'none';
 
       try {
-        const response = await fetch(API_URL, { method: 'GET', redirect: 'follow' });
+        const fetchUrl = forceRefresh ? `${API_URL}?nocache=1` : API_URL;
+        const response = await fetch(fetchUrl, { method: 'GET', redirect: 'follow' });
         if (!response.ok) throw new Error('Kesalahan HTTP ' + response.status);
 
         const result = await response.json();
         if (result.status !== 'success') throw new Error(result.message || 'Gagal memproses data');
 
-        rawData = result.data || [];
-        prepareTripsAndControls();
+        const freshRows = normalizePayload(result);
+        const freshJson = JSON.stringify(freshRows);
+
+        if (freshJson !== cachedJson) {
+          try {
+            localStorage.setItem(STORAGE_CACHE_KEY, freshJson);
+          } catch (_) {}
+          hydrateCalendar(freshRows);
+        }
 
         statusEl.style.display = 'none';
         kpiStrip.style.display = '';
-        renderView();
       } catch (err) {
-        statusEl.innerHTML = `<span style="color:#dc2626;">Gagal memuat data: ${escapeHtml(err.message)}. Pastikan Web App Apps Script sudah di-deploy dengan akses "Anyone".</span>`;
+        if (!cachedJson) {
+          statusEl.innerHTML = `<span style="color:#dc2626;">Gagal memuat data: ${escapeHtml(err.message)}. Pastikan Web App Apps Script sudah di-deploy dengan akses "Anyone".</span>`;
+        }
       } finally {
         refreshBtn.disabled = false;
       }
