@@ -208,6 +208,28 @@
     const formatNumber = (val) => (!val || val === 0) ? '-' : NUM_FMT.format(val);
     const escapeHtml = (str) => String(str || '').replace(/[&<>"']/g, ch => ESC_MAP[ch]);
 
+    function parseDateTimestamp(str) {
+      if (!str) return Number.MAX_SAFE_INTEGER;
+      const s = String(str).trim();
+
+      const iso = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+      if (iso) return new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3])).getTime();
+
+      const dmy = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+      if (dmy) return new Date(Number(dmy[3]), Number(dmy[2]) - 1, Number(dmy[1])).getTime();
+
+      const txt = s.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/);
+      if (txt) {
+        const prefix = txt[2].toLowerCase().slice(0, 3);
+        if (prefix in MONTH_EN_TO_IDX) {
+          return new Date(Number(txt[3]), MONTH_EN_TO_IDX[prefix], Number(txt[1])).getTime();
+        }
+      }
+
+      const fallback = new Date(s).getTime();
+      return isNaN(fallback) ? Number.MAX_SAFE_INTEGER : fallback;
+    }
+
     function deriveMonthFromDateStr(str) {
       if (!str) return '';
       const s = String(str).trim();
@@ -375,8 +397,15 @@
 
     function openParticipantModal(encodedName) {
       const nama = decodeURIComponent(encodedName);
-      const trips = tripsByParticipant.get(nama) || [];
-      if (trips.length === 0) return;
+      const rawTrips = tripsByParticipant.get(nama) || [];
+      if (rawTrips.length === 0) return;
+
+      // Sort chronologically by 'berangkat' (earliest to latest), using 'pulang' as tie-breaker
+      const trips = [...rawTrips].sort((a, b) => {
+        const diffStart = parseDateTimestamp(a.berangkat) - parseDateTimestamp(b.berangkat);
+        if (diffStart !== 0) return diffStart;
+        return parseDateTimestamp(a.pulang) - parseDateTimestamp(b.pulang);
+      });
 
       const nip = trips.find(t => t.nip)?.nip || '-';
       document.getElementById('modalParticipantName').textContent = nama;
