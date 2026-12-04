@@ -1409,8 +1409,10 @@ body:has(.modal-backdrop.open) {
   }
 
   .header-actions a,
-  .header-actions button {
+  .header-actions button,
+  .header-actions .user-role-badge {
     width: 100%;
+    justify-content: center;
     padding: 8px 10px;
     font-size: 12.5px;
   }
