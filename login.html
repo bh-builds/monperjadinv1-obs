@@ -56,7 +56,8 @@
 
   <script>
     const API_URL = window.MonAuth.API_URL;
-    const STORAGE_CACHE_KEY = window.MonAuth.DATA_CACHE_KEY;
+    const LOGIN_TIMEOUT_MS = 12000;
+    const RETRY_DELAY_MS = 600;
 
     const ICON_EYE_OPEN = '<svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICON_EYE_CLOSED = '<svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg>';
@@ -75,41 +76,52 @@
       }
     }
 
-    function normalizeCompactRows(result) {
-      const list = result && Array.isArray(result.data) ? result.data : [];
-      if (result && result.compact) {
-        return list.map((r, idx) => ({
-          no: r[0] || '',
-          nama: r[1] || '',
-          nip: r[2] || '',
-          berangkat: r[3] || '',
-          pulang: r[4] || '',
-          durasi: Number(r[5]) || 0,
-          uh: Number(r[6]) || 0,
-          transport: Number(r[7]) || 0,
-          penginapan: Number(r[8]) || 0,
-          representatif: Number(r[9]) || 0,
-          lokus: r[10] || '',
-          total: Number(r[11]) || 0,
-          helperMonth: r[12] || '',
-          rowIndex: Number(r[13]) || (idx + 2)
-        }));
-      }
-      return list;
+    function prewarmPing() {
+      fetch(`${API_URL}?ping=1`, { method: 'GET', redirect: 'follow', cache: 'no-store' })
+        .catch(() => {});
     }
 
-    function prewarmBackend() {
-      fetch(API_URL, { method: 'GET', redirect: 'follow' })
-        .then(res => res.ok ? res.json() : null)
-        .then(result => {
-          if (result && result.status === 'success') {
-            const rows = normalizeCompactRows(result);
-            try {
-              localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(rows));
-            } catch (_) {}
-          }
-        })
-        .catch(() => {});
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    async function postLoginAttempt(username, password) {
+      const controller = new AbortController();
+      const timerId = setTimeout(() => controller.abort(), LOGIN_TIMEOUT_MS);
+
+      try {
+        const response = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'login', username, password }),
+          redirect: 'follow',
+          cache: 'no-store',
+          signal: controller.signal
+        });
+
+        if (!response.ok) {
+          const httpErr = new Error('Kesalahan HTTP ' + response.status);
+          httpErr.retryable = response.status >= 500 || response.status === 429;
+          throw httpErr;
+        }
+
+        const result = await response.json();
+        return result;
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          const timeoutErr = new Error('Koneksi ke server habis waktu (timeout).');
+          timeoutErr.retryable = true;
+          throw timeoutErr;
+        }
+        if (err instanceof TypeError) {
+          const netErr = new Error('Koneksi terputus saat menghubungi server.');
+          netErr.retryable = true;
+          throw netErr;
+        }
+        throw err;
+      } finally {
+        clearTimeout(timerId);
+      }
     }
 
     async function handleLoginSubmit(e) {
@@ -125,18 +137,20 @@
       submitBtn.innerHTML = '<div class="spinner btn-spinner"></div><span>Memverifikasi...</span>';
 
       try {
-        const response = await fetch(API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'login', username, password }),
-          redirect: 'follow'
-        });
+        let result;
+        try {
+          result = await postLoginAttempt(username, password);
+        } catch (firstErr) {
+          if (!firstErr || !firstErr.retryable) {
+            throw firstErr;
+          }
+          submitBtn.innerHTML = '<div class="spinner btn-spinner"></div><span>Menghubungkan ulang...</span>';
+          await sleep(RETRY_DELAY_MS);
+          result = await postLoginAttempt(username, password);
+        }
 
-        if (!response.ok) throw new Error('Kesalahan HTTP ' + response.status);
-        const result = await response.json();
-
-        if (result.status !== 'success' || !result.user || !result.token) {
-          throw new Error(result.message || 'Username atau password salah.');
+        if (!result || result.status !== 'success' || !result.user || !result.token) {
+          throw new Error((result && result.message) || 'Username atau password salah.');
         }
 
         window.MonAuth.setSession({
@@ -145,13 +159,6 @@
           isAdmin: Boolean(result.user.isAdmin),
           exp: result.user.exp
         });
-
-        if (result.payload && result.payload.status === 'success') {
-          const freshRows = normalizeCompactRows(result.payload);
-          try {
-            localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(freshRows));
-          } catch (_) {}
-        }
 
         window.location.replace('./rekap.html');
       } catch (err) {
@@ -163,7 +170,7 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      prewarmBackend();
+      prewarmPing();
     });
 
     window.addEventListener('pageshow', () => {
