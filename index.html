@@ -1,6 +1,14 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+<script>
+  try {
+    const s = JSON.parse(sessionStorage.getItem('monperjadin_auth_v1'));
+    if (s && s.username && s.password) {
+      document.documentElement.classList.add('has-session');
+    }
+  } catch (_) {}
+</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Rekap Perjadin — Dit Prodis Alkes</title>
