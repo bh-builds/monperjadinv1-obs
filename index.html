@@ -12,6 +12,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Rekap Perjadin — Dit Prodis Alkes</title>
+  <link rel="preconnect" href="https://script.google.com">
+  <link rel="preconnect" href="https://script.googleusercontent.com">
   <link rel="icon" type="image/png" href="./favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -457,7 +459,19 @@
 
         document.getElementById('loginForm').reset();
         applyAuthStateUI();
-        fetchSheetData(false);
+
+        if (result.payload && result.payload.status === 'success') {
+          const freshRows = normalizePayload(result.payload);
+          try {
+            localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(freshRows));
+          } catch (_) {}
+          hydrateUI(freshRows);
+          document.getElementById('status').style.display = 'none';
+          document.getElementById('tableContainer').style.display = 'block';
+          document.getElementById('kpiStrip').style.display = '';
+        } else {
+          fetchSheetData(false);
+        }
       } catch (err) {
         errorEl.textContent = err.message || 'Gagal masuk ke sistem.';
         errorEl.style.display = 'block';
@@ -588,11 +602,27 @@
       }
     }
 
+    function prewarmBackend() {
+      fetch(API_URL, { method: 'GET', redirect: 'follow' })
+        .then(res => res.ok ? res.json() : null)
+        .then(result => {
+          if (result && result.status === 'success') {
+            const rows = normalizePayload(result);
+            try {
+              localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(rows));
+            } catch (_) {}
+          }
+        })
+        .catch(() => {});
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       currentUser = getStoredSession();
       applyAuthStateUI();
       if (currentUser) {
         fetchSheetData(false);
+      } else {
+        prewarmBackend();
       }
     });
 
