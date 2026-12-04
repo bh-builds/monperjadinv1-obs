@@ -1981,14 +1981,14 @@ button.logout-btn:hover {
   border-color: #dc2626;
 }
 
-.btn-row-action.is-readonly {
-  opacity: 0.65;
-}
-
-.btn-row-action.is-readonly:hover {
+.btn-row-action.is-readonly,
+.btn-row-action.is-readonly:hover,
+.btn-row-action.is-readonly:focus-visible {
   background: #f1f5f9;
-  color: var(--text-muted);
-  border-color: var(--border-strong);
+  color: #94a3b8;
+  border-color: var(--border);
+  opacity: 0.72;
+  cursor: not-allowed;
 }
 
 .sub-modal-backdrop {
