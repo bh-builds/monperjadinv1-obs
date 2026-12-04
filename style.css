@@ -2170,3 +2170,52 @@ button.logout-btn:hover {
     max-width: none;
   }
 }
+
+
+/* ==========================================================================
+   Inline SVG Icon Alignment & Sizing Helpers
+   ========================================================================== */
+.ui-icon {
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+.toggle-pwd-btn,
+.clear-search {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.clear-search {
+  display: none;
+}
+
+.clear-search[style*="block"] {
+  display: inline-flex !important;
+}
+
+.search-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.sort-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+}
+
+.daily-banner-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.modal-close .ui-icon {
+  pointer-events: none;
+}
