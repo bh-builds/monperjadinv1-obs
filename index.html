@@ -960,7 +960,7 @@
 
     function handleRowDeleteClick(rowIndex) {
       if (!currentUser || !currentUser.isAdmin) {
-        showToast('Akses terbatas: Akun Anda hanya memiliki izin menghapus data (Admin Only).', 'warning');
+        showToast('Akses terbatas: Akun Anda tidak memiliki izin menghapus data (Admin Only).', 'warning');
         return;
       }
 
