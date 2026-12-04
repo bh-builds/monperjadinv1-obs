@@ -447,17 +447,7 @@
     }
 
     function prewarmBackend() {
-      fetch(API_URL, { method: 'GET', redirect: 'follow' })
-        .then(res => res.ok ? res.json() : null)
-        .then(result => {
-          if (result && result.status === 'success') {
-            const rows = normalizePayload(result);
-            try {
-              localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(rows));
-            } catch (_) {}
-          }
-        })
-        .catch(() => {});
+      fetch(`${API_URL}?ping=1`, { method: 'GET', redirect: 'follow', cache: 'no-store' }).catch(() => {});
     }
 
     window.addEventListener('DOMContentLoaded', () => {
@@ -520,12 +510,21 @@
       refreshBtn.disabled = true;
 
       try {
-        const fetchUrl = forceRefresh ? `${API_URL}?nocache=1` : API_URL;
-        const response = await fetch(fetchUrl, { method: 'GET', redirect: 'follow' });
-        if (!response.ok) throw new Error('Kesalahan HTTP ' + response.status);
-
-        const result = await response.json();
-        if (result.status !== 'success') throw new Error(result.message || 'Gagal memproses data');
+        const result = await window.MonAuth.apiPost(
+          'read',
+          { nocache: Boolean(forceRefresh) },
+          {
+            retries: 1,
+            onRetry: () => {
+              if (!cachedJson) {
+                statusEl.innerHTML = '<div class="spinner"></div><span>Menghubungkan ulang ke server...</span>';
+              }
+            }
+          }
+        );
+        if (!result || result.status !== 'success') {
+          throw new Error((result && result.message) || 'Gagal memproses data');
+        }
 
         const freshRows = normalizePayload(result);
         const freshJson = JSON.stringify(freshRows);
@@ -791,41 +790,26 @@
       saveBtn.textContent = 'Menyimpan...';
 
       try {
-        const activeSession = window.MonAuth.requireAuth('./login.html');
-        if (!activeSession) return;
-
-        const payloadBody = {
-          action: 'update',
-          token: activeSession.token,
-          trip: {
-            rowIndex: activeEditTrip.rowIndex,
-            originalNama: activeEditTrip.nama,
-            lokus: document.getElementById('editLokus').value.trim(),
-            berangkat: document.getElementById('editBerangkat').value,
-            pulang: document.getElementById('editPulang').value,
-            durasi: Number(document.getElementById('editDurasi').value) || 1,
-            uh: Number(document.getElementById('editUh').value) || 0,
-            transport: Number(document.getElementById('editTransport').value) || 0,
-            penginapan: Number(document.getElementById('editPenginapan').value) || 0,
-            representatif: Number(document.getElementById('editRepresentatif').value) || 0
-          }
-        };
-
-        const response = await fetch(API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payloadBody),
-          redirect: 'follow'
-        });
-
-        if (!response.ok) throw new Error('Kesalahan HTTP ' + response.status);
-        const result = await response.json();
-        if (result.status !== 'success') {
-          if (result.code === 'AUTH_EXPIRED') {
-            window.MonAuth.logout('./login.html');
-            return;
-          }
-          throw new Error(result.message || 'Gagal memperbarui data.');
+        const result = await window.MonAuth.apiPost(
+          'update',
+          {
+            trip: {
+              rowIndex: activeEditTrip.rowIndex,
+              originalNama: activeEditTrip.nama,
+              lokus: document.getElementById('editLokus').value.trim(),
+              berangkat: document.getElementById('editBerangkat').value,
+              pulang: document.getElementById('editPulang').value,
+              durasi: Number(document.getElementById('editDurasi').value) || 1,
+              uh: Number(document.getElementById('editUh').value) || 0,
+              transport: Number(document.getElementById('editTransport').value) || 0,
+              penginapan: Number(document.getElementById('editPenginapan').value) || 0,
+              representatif: Number(document.getElementById('editRepresentatif').value) || 0
+            }
+          },
+          { retries: 0 }
+        );
+        if (!result || result.status !== 'success') {
+          throw new Error((result && result.message) || 'Gagal memperbarui data.');
         }
 
         if (result.payload) {
@@ -893,33 +877,18 @@
       confirmBtn.textContent = 'Menghapus...';
 
       try {
-        const activeSession = window.MonAuth.requireAuth('./login.html');
-        if (!activeSession) return;
-
-        const payloadBody = {
-          action: 'delete',
-          token: activeSession.token,
-          trip: {
-            rowIndex: activeDeleteTrip.rowIndex,
-            originalNama: activeDeleteTrip.nama
-          }
-        };
-
-        const response = await fetch(API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payloadBody),
-          redirect: 'follow'
-        });
-
-        if (!response.ok) throw new Error('Kesalahan HTTP ' + response.status);
-        const result = await response.json();
-        if (result.status !== 'success') {
-          if (result.code === 'AUTH_EXPIRED') {
-            window.MonAuth.logout('./login.html');
-            return;
-          }
-          throw new Error(result.message || 'Gagal menghapus data.');
+        const result = await window.MonAuth.apiPost(
+          'delete',
+          {
+            trip: {
+              rowIndex: activeDeleteTrip.rowIndex,
+              originalNama: activeDeleteTrip.nama
+            }
+          },
+          { retries: 0 }
+        );
+        if (!result || result.status !== 'success') {
+          throw new Error((result && result.message) || 'Gagal menghapus data.');
         }
 
         if (result.payload) {
