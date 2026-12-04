@@ -12,7 +12,43 @@
 </head>
 
 <body>
-  <div class="container">
+  <!-- Login Screen Gate -->
+  <div class="login-gate" id="loginGate">
+    <div class="login-card">
+      <div class="login-brand">
+        <img src="./favicon.png" alt="Logo Kemenkes" class="login-logo">
+        <div>
+          <h1>Monitoring Perjalanan Dinas</h1>
+          <span class="unit-tag">Dit Prodis Alkes</span>
+        </div>
+      </div>
+      <p class="login-subtitle">Silakan masuk menggunakan akun Anda untuk mengakses data rekapitulasi perjalanan dinas.</p>
+
+      <form id="loginForm" onsubmit="handleLoginSubmit(event)" autocomplete="on">
+        <div class="form-group">
+          <label for="loginUsername">Username</label>
+          <input type="text" id="loginUsername" name="username" placeholder="Masukkan username" required autocomplete="username">
+        </div>
+
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <div class="password-input-wrap">
+            <input type="password" id="loginPassword" name="password" placeholder="Masukkan password" required autocomplete="current-password">
+            <button type="button" class="toggle-pwd-btn" id="togglePwdBtn" onclick="togglePasswordVisibility()" title="Tampilkan/Sembunyikan Password" aria-label="Tampilkan Password">👁</button>
+          </div>
+        </div>
+
+        <div class="login-error" id="loginError" role="alert"></div>
+
+        <button type="submit" class="login-submit-btn" id="loginSubmitBtn">
+          <span>Masuk</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Main Application -->
+  <div class="container" id="appContainer" style="display:none;">
     <div class="header-bar">
       <div class="title-group">
         <div class="title-top">
@@ -21,11 +57,15 @@
         </div>
       </div>
       <div class="header-actions">
+        <span class="user-role-badge" id="userRoleBadge" title="Status Akun"></span>
         <a class="calendar-btn" href="./calendarview.html">
           <span>📅</span> Kalender
         </a>
         <button type="button" class="refresh-btn" id="refreshBtn" onclick="fetchSheetData(true)">
           <span>↻</span> Refresh Data
+        </button>
+        <button type="button" class="logout-btn" onclick="handleLogout()" title="Keluar dari sesi">
+          <span>⏻</span> Keluar
         </button>
       </div>
     </div>
@@ -166,12 +206,112 @@
     </div>
   </div>
 
+  <!-- Secondary Modal: Edit Perjalanan Dinas (Admin Only) -->
+  <div class="modal-backdrop sub-modal-backdrop" id="editTripModal" onclick="handleSubModalBackdrop(event, 'editTripModal')">
+    <div class="modal-card sub-modal-card" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+      <div class="modal-header">
+        <div class="modal-title">
+          <h3 id="editModalTitle">Edit Perjalanan Dinas</h3>
+          <span id="editModalSubtitle">-</span>
+        </div>
+        <button type="button" class="modal-close" onclick="closeEditModal()" title="Tutup" aria-label="Tutup">&times;</button>
+      </div>
+      <form id="editTripForm" onsubmit="submitEditTrip(event)">
+        <div class="modal-body form-modal-body">
+          <div class="form-grid-2">
+            <div class="form-group full-span">
+              <label for="editLokus">Tujuan (Lokus)</label>
+              <input type="text" id="editLokus" required placeholder="Contoh: Denpasar">
+            </div>
+
+            <div class="form-group">
+              <label for="editBerangkat">Tanggal Berangkat</label>
+              <input type="date" id="editBerangkat" required onchange="recalcEditDuration()">
+            </div>
+
+            <div class="form-group">
+              <label for="editPulang">Tanggal Pulang</label>
+              <input type="date" id="editPulang" required onchange="recalcEditDuration()">
+            </div>
+
+            <div class="form-group">
+              <label for="editDurasi">Durasi (Hari)</label>
+              <input type="number" id="editDurasi" min="1" step="1" required>
+            </div>
+
+            <div class="form-group">
+              <label for="editUh">Uang Harian (Rp)</label>
+              <input type="number" id="editUh" min="0" step="1" required oninput="recalcEditTotal()">
+            </div>
+
+            <div class="form-group">
+              <label for="editTransport">Transport (Rp)</label>
+              <input type="number" id="editTransport" min="0" step="1" required oninput="recalcEditTotal()">
+            </div>
+
+            <div class="form-group">
+              <label for="editPenginapan">Penginapan 30% (Rp)</label>
+              <input type="number" id="editPenginapan" min="0" step="1" required oninput="recalcEditTotal()">
+            </div>
+
+            <div class="form-group">
+              <label for="editRepresentatif">Representatif (Rp)</label>
+              <input type="number" id="editRepresentatif" min="0" step="1" required oninput="recalcEditTotal()">
+            </div>
+
+            <div class="form-group full-span">
+              <div class="edit-total-banner">
+                <span>Total Biaya Perjalanan Dinas:</span>
+                <strong id="editTotalPreview">Rp 0</strong>
+              </div>
+            </div>
+          </div>
+          <div class="modal-form-error" id="editFormError" role="alert"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" id="editCancelBtn" onclick="closeEditModal()">Batal</button>
+          <button type="submit" class="btn-primary" id="editSaveBtn">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Secondary Modal: Konfirmasi Hapus Data (Admin Only) -->
+  <div class="modal-backdrop sub-modal-backdrop" id="deleteConfirmModal" onclick="handleSubModalBackdrop(event, 'deleteConfirmModal')">
+    <div class="modal-card sub-modal-card confirm-modal-card" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+      <div class="modal-header">
+        <div class="modal-title">
+          <h3 id="deleteModalTitle">Konfirmasi Hapus Data</h3>
+          <span>Tindakan ini akan menghapus baris secara permanen dari spreadsheet</span>
+        </div>
+        <button type="button" class="modal-close" onclick="closeDeleteModal()" title="Tutup" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="delete-summary-box" id="deleteSummaryBox"></div>
+        <div class="modal-form-error" id="deleteFormError" role="alert"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" id="deleteCancelBtn" onclick="closeDeleteModal()">Batal</button>
+        <button type="button" class="btn-danger" id="deleteConfirmBtn" onclick="confirmDeleteTrip()">Ya, Hapus Data</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast-banner" id="toastBanner" role="status" aria-live="polite"></div>
+
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbxnKC368E18uUWsiKqy1LAT1Cpp5OChatRnMi5LAx-QkleqGzLNcj28wLufZo7nb74yNA/exec';
     const STORAGE_CACHE_KEY = 'monperjadin_data_v2';
+    const AUTH_SESSION_KEY = 'monperjadin_auth_v1';
 
+    let currentUser = null; // { username, password, isAdmin }
     let rawData = [];
     let tripsByParticipant = new Map();
+    let currentModalParticipant = null;
+    let activeEditTrip = null;
+    let activeDeleteTrip = null;
+    let toastTimer = null;
     let sortState = { type: 'nama', colKey: null, metric: null, dir: 'asc' };
 
     const METRIC_LABELS = {
@@ -208,6 +348,130 @@
     const formatNumber = (val) => (!val || val === 0) ? '-' : NUM_FMT.format(val);
     const escapeHtml = (str) => String(str || '').replace(/[&<>"']/g, ch => ESC_MAP[ch]);
 
+    /* ========================================================================
+       Authentication & Session Management
+       ======================================================================== */
+    function getStoredSession() {
+      try {
+        const raw = sessionStorage.getItem(AUTH_SESSION_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.username && parsed.password) return parsed;
+      } catch (_) {}
+      return null;
+    }
+
+    function saveSession(sessionObj) {
+      currentUser = sessionObj;
+      try {
+        sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(sessionObj));
+      } catch (_) {}
+    }
+
+    function clearSession() {
+      currentUser = null;
+      try {
+        sessionStorage.removeItem(AUTH_SESSION_KEY);
+      } catch (_) {}
+    }
+
+    function applyAuthStateUI() {
+      const loginGate = document.getElementById('loginGate');
+      const appContainer = document.getElementById('appContainer');
+      const badge = document.getElementById('userRoleBadge');
+
+      if (!currentUser) {
+        loginGate.style.display = 'flex';
+        appContainer.style.display = 'none';
+        return;
+      }
+
+      loginGate.style.display = 'none';
+      appContainer.style.display = 'block';
+
+      const roleText = currentUser.isAdmin ? 'Admin' : 'Viewer';
+      badge.className = `user-role-badge ${currentUser.isAdmin ? 'is-admin' : 'is-viewer'}`;
+      badge.innerHTML = `👤 <strong>${escapeHtml(currentUser.username)}</strong> <span>(${roleText})</span>`;
+    }
+
+    function togglePasswordVisibility() {
+      const pwdInput = document.getElementById('loginPassword');
+      const btn = document.getElementById('togglePwdBtn');
+      if (pwdInput.type === 'password') {
+        pwdInput.type = 'text';
+        btn.textContent = '🙈';
+      } else {
+        pwdInput.type = 'password';
+        btn.textContent = '👁';
+      }
+    }
+
+    async function handleLoginSubmit(e) {
+      e.preventDefault();
+      const username = document.getElementById('loginUsername').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const errorEl = document.getElementById('loginError');
+      const submitBtn = document.getElementById('loginSubmitBtn');
+
+      errorEl.style.display = 'none';
+      errorEl.textContent = '';
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<div class="spinner btn-spinner"></div><span>Memverifikasi...</span>';
+
+      try {
+        const response = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'login', username, password }),
+          redirect: 'follow'
+        });
+
+        if (!response.ok) throw new Error('Kesalahan HTTP ' + response.status);
+        const result = await response.json();
+
+        if (result.status !== 'success' || !result.user) {
+          throw new Error(result.message || 'Username atau password salah.');
+        }
+
+        saveSession({
+          username: result.user.username,
+          password: password,
+          isAdmin: Boolean(result.user.isAdmin)
+        });
+
+        document.getElementById('loginForm').reset();
+        applyAuthStateUI();
+        fetchSheetData(false);
+      } catch (err) {
+        errorEl.textContent = err.message || 'Gagal masuk ke sistem.';
+        errorEl.style.display = 'block';
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<span>Masuk</span>';
+      }
+    }
+
+    function handleLogout() {
+      closeDeleteModal();
+      closeEditModal();
+      closeDetailModal();
+      clearSession();
+      applyAuthStateUI();
+    }
+
+    function showToast(message, type = 'info') {
+      const toast = document.getElementById('toastBanner');
+      toast.textContent = message;
+      toast.className = `toast-banner show ${type}`;
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 3400);
+    }
+
+    /* ========================================================================
+       Date & Payload Helpers
+       ======================================================================== */
     function parseDateTimestamp(str) {
       if (!str) return Number.MAX_SAFE_INTEGER;
       const s = String(str).trim();
@@ -230,6 +494,20 @@
       return isNaN(fallback) ? Number.MAX_SAFE_INTEGER : fallback;
     }
 
+    function toIsoInputDate(str) {
+      if (!str) return '';
+      const s = String(str).trim();
+      const iso = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+      if (iso) {
+        return `${iso[1]}-${String(iso[2]).padStart(2, '0')}-${String(iso[3]).padStart(2, '0')}`;
+      }
+      const dmy = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+      if (dmy) {
+        return `${dmy[3]}-${String(dmy[2]).padStart(2, '0')}-${String(dmy[1]).padStart(2, '0')}`;
+      }
+      return '';
+    }
+
     function deriveMonthFromDateStr(str) {
       if (!str) return '';
       const s = String(str).trim();
@@ -248,7 +526,7 @@
     function normalizePayload(result) {
       const list = result && Array.isArray(result.data) ? result.data : [];
       if (result && result.compact) {
-        return list.map(r => {
+        return list.map((r, idx) => {
           const berangkat = r[3] || '';
           return {
             no: r[0] || '',
@@ -263,13 +541,15 @@
             representatif: Number(r[9]) || 0,
             lokus: r[10] || '',
             total: Number(r[11]) || 0,
-            helperMonth: r[12] || deriveMonthFromDateStr(berangkat)
+            helperMonth: r[12] || deriveMonthFromDateStr(berangkat),
+            rowIndex: Number(r[13]) || (idx + 2)
           };
         });
       }
-      return list.map(row => ({
+      return list.map((row, idx) => ({
         ...row,
-        helperMonth: row.helperMonth || deriveMonthFromDateStr(row.berangkat)
+        helperMonth: row.helperMonth || deriveMonthFromDateStr(row.berangkat),
+        rowIndex: Number(row.rowIndex) || (idx + 2)
       }));
     }
 
@@ -281,11 +561,35 @@
         tripsByParticipant.get(row.nama).push(row);
       });
       renderPivot();
+
+      // Refresh open participant modal if active
+      if (currentModalParticipant && document.getElementById('detailModal').classList.contains('open')) {
+        if (tripsByParticipant.has(currentModalParticipant)) {
+          openParticipantModal(encodeURIComponent(currentModalParticipant));
+        } else {
+          closeDetailModal();
+        }
+      }
     }
 
-    window.addEventListener('DOMContentLoaded', () => fetchSheetData(false));
+    window.addEventListener('DOMContentLoaded', () => {
+      currentUser = getStoredSession();
+      applyAuthStateUI();
+      if (currentUser) {
+        fetchSheetData(false);
+      }
+    });
+
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeDetailModal();
+      if (e.key === 'Escape') {
+        if (document.getElementById('deleteConfirmModal').classList.contains('open')) {
+          closeDeleteModal();
+        } else if (document.getElementById('editTripModal').classList.contains('open')) {
+          closeEditModal();
+        } else {
+          closeDetailModal();
+        }
+      }
     });
 
     async function fetchSheetData(forceRefresh = false) {
@@ -395,10 +699,16 @@
       return (sortState.type === type && sortState.colKey === colKey && sortState.metric === metric) ? 'active-sort' : '';
     }
 
+    /* ========================================================================
+       Participant Detail Modal + Row CRUD Actions
+       ======================================================================== */
     function openParticipantModal(encodedName) {
       const nama = decodeURIComponent(encodedName);
       const rawTrips = tripsByParticipant.get(nama) || [];
       if (rawTrips.length === 0) return;
+
+      currentModalParticipant = nama;
+      const isAdmin = Boolean(currentUser && currentUser.isAdmin);
 
       // Sort chronologically by 'berangkat' (earliest to latest), using 'pulang' as tie-breaker
       const trips = [...rawTrips].sort((a, b) => {
@@ -434,6 +744,10 @@
         <div class="modal-kpi-pill">Total: <strong>Rp ${NUM_FMT.format(totals.total)}</strong></div>
       `;
 
+      const actionTitleEdit = isAdmin ? 'Edit perjalanan ini' : 'Mode lihat saja (hanya Admin yang dapat mengubah data)';
+      const actionTitleDel = isAdmin ? 'Hapus perjalanan ini' : 'Mode lihat saja (hanya Admin yang dapat menghapus data)';
+      const readonlyCls = isAdmin ? '' : 'is-readonly';
+
       const rowsHtml = trips.map((t, idx) => {
         const bulanId = MONTH_ID_MAP[t.helperMonth] || t.helperMonth;
         return `
@@ -449,6 +763,16 @@
             <td class="num">${formatNumber(t.penginapan)}</td>
             <td class="num">${formatNumber(t.representatif)}</td>
             <td class="num total-cell">${formatNumber(t.total)}</td>
+            <td class="action-cell">
+              <div class="row-action-group">
+                <button type="button" class="btn-row-action btn-edit-row ${readonlyCls}" onclick="handleRowEditClick(${t.rowIndex})" title="${actionTitleEdit}" aria-label="Edit">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                </button>
+                <button type="button" class="btn-row-action btn-delete-row ${readonlyCls}" onclick="handleRowDeleteClick(${t.rowIndex})" title="${actionTitleDel}" aria-label="Hapus">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                </button>
+              </div>
+            </td>
           </tr>`;
       }).join('');
 
@@ -466,6 +790,7 @@
             <th class="num">Penginapan 30%</th>
             <th class="num">Representatif</th>
             <th class="num">Total (Rp)</th>
+            <th class="action-col-header">Aksi</th>
           </tr>
         </thead>
         <tbody>
@@ -478,6 +803,7 @@
             <td class="num">${formatNumber(totals.penginapan)}</td>
             <td class="num">${formatNumber(totals.representatif)}</td>
             <td class="num">${formatNumber(totals.total)}</td>
+            <td></td>
           </tr>
         </tbody>`;
 
@@ -485,6 +811,7 @@
     }
 
     function closeDetailModal() {
+      currentModalParticipant = null;
       document.getElementById('detailModal').classList.remove('open');
     }
 
@@ -492,6 +819,231 @@
       if (e.target.id === 'detailModal') closeDetailModal();
     }
 
+    function handleSubModalBackdrop(e, modalId) {
+      if (e.target.id === modalId) {
+        if (modalId === 'editTripModal') closeEditModal();
+        if (modalId === 'deleteConfirmModal') closeDeleteModal();
+      }
+    }
+
+    function findTripByRowIndex(rowIndex) {
+      return rawData.find(r => Number(r.rowIndex) === Number(rowIndex)) || null;
+    }
+
+    function handleRowEditClick(rowIndex) {
+      if (!currentUser || !currentUser.isAdmin) {
+        showToast('Akses terbatas: Akun Anda hanya memiliki izin melihat data (View Only).', 'warning');
+        return;
+      }
+
+      const trip = findTripByRowIndex(rowIndex);
+      if (!trip) return;
+
+      activeEditTrip = trip;
+      document.getElementById('editModalSubtitle').textContent = `${trip.nama} • Baris #${trip.rowIndex}`;
+      document.getElementById('editLokus').value = trip.lokus || '';
+      document.getElementById('editBerangkat').value = toIsoInputDate(trip.berangkat);
+      document.getElementById('editPulang').value = toIsoInputDate(trip.pulang);
+      document.getElementById('editDurasi').value = Number(trip.durasi) || 1;
+      document.getElementById('editUh').value = Number(trip.uh) || 0;
+      document.getElementById('editTransport').value = Number(trip.transport) || 0;
+      document.getElementById('editPenginapan').value = Number(trip.penginapan) || 0;
+      document.getElementById('editRepresentatif').value = Number(trip.representatif) || 0;
+
+      const errEl = document.getElementById('editFormError');
+      errEl.style.display = 'none';
+      errEl.textContent = '';
+
+      recalcEditTotal();
+      document.getElementById('editTripModal').classList.add('open');
+    }
+
+    function closeEditModal() {
+      activeEditTrip = null;
+      document.getElementById('editTripModal').classList.remove('open');
+    }
+
+    function recalcEditDuration() {
+      const startVal = document.getElementById('editBerangkat').value;
+      const endVal = document.getElementById('editPulang').value;
+      if (!startVal || !endVal) return;
+
+      const start = new Date(startVal + 'T00:00:00');
+      const end = new Date(endVal + 'T00:00:00');
+      if (!isNaN(start.getTime()) && !isNaN(end.getTime()) && end >= start) {
+        const diffDays = Math.round((end - start) / 86400000) + 1;
+        document.getElementById('editDurasi').value = diffDays;
+      }
+    }
+
+    function recalcEditTotal() {
+      const uh = Number(document.getElementById('editUh').value) || 0;
+      const transport = Number(document.getElementById('editTransport').value) || 0;
+      const penginapan = Number(document.getElementById('editPenginapan').value) || 0;
+      const representatif = Number(document.getElementById('editRepresentatif').value) || 0;
+      const total = uh + transport + penginapan + representatif;
+      document.getElementById('editTotalPreview').textContent = 'Rp ' + NUM_FMT.format(total);
+    }
+
+    async function submitEditTrip(e) {
+      e.preventDefault();
+      if (!activeEditTrip || !currentUser || !currentUser.isAdmin) return;
+
+      const saveBtn = document.getElementById('editSaveBtn');
+      const cancelBtn = document.getElementById('editCancelBtn');
+      const errEl = document.getElementById('editFormError');
+
+      errEl.style.display = 'none';
+      errEl.textContent = '';
+      saveBtn.disabled = true;
+      cancelBtn.disabled = true;
+      saveBtn.textContent = 'Menyimpan...';
+
+      try {
+        const payloadBody = {
+          action: 'update',
+          auth: {
+            username: currentUser.username,
+            password: currentUser.password
+          },
+          trip: {
+            rowIndex: activeEditTrip.rowIndex,
+            originalNama: activeEditTrip.nama,
+            lokus: document.getElementById('editLokus').value.trim(),
+            berangkat: document.getElementById('editBerangkat').value,
+            pulang: document.getElementById('editPulang').value,
+            durasi: Number(document.getElementById('editDurasi').value) || 1,
+            uh: Number(document.getElementById('editUh').value) || 0,
+            transport: Number(document.getElementById('editTransport').value) || 0,
+            penginapan: Number(document.getElementById('editPenginapan').value) || 0,
+            representatif: Number(document.getElementById('editRepresentatif').value) || 0
+          }
+        };
+
+        const response = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payloadBody),
+          redirect: 'follow'
+        });
+
+        if (!response.ok) throw new Error('Kesalahan HTTP ' + response.status);
+        const result = await response.json();
+        if (result.status !== 'success') throw new Error(result.message || 'Gagal memperbarui data.');
+
+        if (result.payload) {
+          const freshRows = normalizePayload(result.payload);
+          try {
+            localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(freshRows));
+          } catch (_) {}
+          hydrateUI(freshRows);
+        } else {
+          await fetchSheetData(true);
+        }
+
+        closeEditModal();
+        showToast('Perubahan perjalanan dinas berhasil disimpan.', 'success');
+      } catch (err) {
+        errEl.textContent = err.message || 'Gagal menyimpan perubahan.';
+        errEl.style.display = 'block';
+      } finally {
+        saveBtn.disabled = false;
+        cancelBtn.disabled = false;
+        saveBtn.textContent = 'Simpan Perubahan';
+      }
+    }
+
+    function handleRowDeleteClick(rowIndex) {
+      if (!currentUser || !currentUser.isAdmin) {
+        showToast('Akses terbatas: Akun Anda hanya memiliki izin menghapus data (Admin Only).', 'warning');
+        return;
+      }
+
+      const trip = findTripByRowIndex(rowIndex);
+      if (!trip) return;
+
+      activeDeleteTrip = trip;
+      document.getElementById('deleteSummaryBox').innerHTML = `
+        <div class="del-row"><span>Pegawai</span><strong>${escapeHtml(trip.nama)}</strong></div>
+        <div class="del-row"><span>Tujuan</span><strong>${escapeHtml(trip.lokus)}</strong></div>
+        <div class="del-row"><span>Tanggal</span><strong>${escapeHtml(trip.berangkat)} s.d. ${escapeHtml(trip.pulang)} (${trip.durasi} hari)</strong></div>
+        <div class="del-row"><span>Total Biaya</span><strong>Rp ${NUM_FMT.format(Number(trip.total) || 0)}</strong></div>
+      `;
+
+      const errEl = document.getElementById('deleteFormError');
+      errEl.style.display = 'none';
+      errEl.textContent = '';
+
+      document.getElementById('deleteConfirmModal').classList.add('open');
+    }
+
+    function closeDeleteModal() {
+      activeDeleteTrip = null;
+      document.getElementById('deleteConfirmModal').classList.remove('open');
+    }
+
+    async function confirmDeleteTrip() {
+      if (!activeDeleteTrip || !currentUser || !currentUser.isAdmin) return;
+
+      const confirmBtn = document.getElementById('deleteConfirmBtn');
+      const cancelBtn = document.getElementById('deleteCancelBtn');
+      const errEl = document.getElementById('deleteFormError');
+
+      errEl.style.display = 'none';
+      errEl.textContent = '';
+      confirmBtn.disabled = true;
+      cancelBtn.disabled = true;
+      confirmBtn.textContent = 'Menghapus...';
+
+      try {
+        const payloadBody = {
+          action: 'delete',
+          auth: {
+            username: currentUser.username,
+            password: currentUser.password
+          },
+          trip: {
+            rowIndex: activeDeleteTrip.rowIndex,
+            originalNama: activeDeleteTrip.nama
+          }
+        };
+
+        const response = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payloadBody),
+          redirect: 'follow'
+        });
+
+        if (!response.ok) throw new Error('Kesalahan HTTP ' + response.status);
+        const result = await response.json();
+        if (result.status !== 'success') throw new Error(result.message || 'Gagal menghapus data.');
+
+        if (result.payload) {
+          const freshRows = normalizePayload(result.payload);
+          try {
+            localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(freshRows));
+          } catch (_) {}
+          hydrateUI(freshRows);
+        } else {
+          await fetchSheetData(true);
+        }
+
+        closeDeleteModal();
+        showToast('Data perjalanan dinas berhasil dihapus.', 'success');
+      } catch (err) {
+        errEl.textContent = err.message || 'Gagal menghapus data.';
+        errEl.style.display = 'block';
+      } finally {
+        confirmBtn.disabled = false;
+        cancelBtn.disabled = false;
+        confirmBtn.textContent = 'Ya, Hapus Data';
+      }
+    }
+
+    /* ========================================================================
+       Pivot Table Rendering
+       ======================================================================== */
     function renderPivot() {
       const colDim = document.getElementById('colDimension').value;
       const showNip = document.getElementById('chkNip').checked;
@@ -601,7 +1153,7 @@
         thead += `<th class="group-header total-group" colspan="${selectedMetrics.length}">Total Keseluruhan</th></tr><tr>`;
 
         colKeys.forEach(ck => {
-          const safeCk = ck.replace(/'/g, "\\'");
+          const safeCk = ck.replace(/'/g, "\'");
           selectedMetrics.forEach(m => {
             thead += `<th class="sortable ${isSortActive('colMetric', ck, m)}" onclick="toggleSort('colMetric', '${safeCk}', '${m}')">
                         ${METRIC_LABELS[m]} ${getSortIndicator('colMetric', ck, m)}
