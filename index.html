@@ -378,6 +378,7 @@
 
     function clearSession() {
       currentUser = null;
+      document.documentElement.classList.remove('has-session');
       try {
         sessionStorage.removeItem(AUTH_SESSION_KEY);
       } catch (_) {}
@@ -389,11 +390,13 @@
       const badge = document.getElementById('userRoleBadge');
 
       if (!currentUser) {
+        document.documentElement.classList.remove('has-session');
         loginGate.style.display = 'flex';
         appContainer.style.display = 'none';
         return;
       }
 
+      document.documentElement.classList.add('has-session');
       loginGate.style.display = 'none';
       appContainer.style.display = 'block';
 
