@@ -132,29 +132,18 @@ button.nav-btn {
   touch-action: manipulation;
 }
 
-a.calendar-btn {
+a.calendar-btn,
+a.back-btn {
   background: #ffffff;
   color: var(--primary-hover);
   border: 1px solid var(--primary-border);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
-a.calendar-btn:hover {
-  background: var(--primary-light);
-  border-color: var(--primary);
-}
-
-a.back-btn {
-  background: #ffffff;
-  color: var(--text-secondary);
-  border: 1px solid var(--border-strong);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-}
-
+a.calendar-btn:hover,
 a.back-btn:hover {
   background: var(--primary-light);
   border-color: var(--primary);
-  color: var(--primary-hover);
 }
 
 button.refresh-btn {
