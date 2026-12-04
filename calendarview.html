@@ -2,11 +2,10 @@
 <html lang="id">
 <head>
 <script>
+  document.documentElement.classList.remove('has-session');
   try {
-    const s = JSON.parse(sessionStorage.getItem('monperjadin_auth_v1'));
-    if (s && s.username && s.password) {
-      document.documentElement.classList.add('has-session');
-    }
+    sessionStorage.removeItem('monperjadin_auth_v1');
+    localStorage.removeItem('monperjadin_auth_v1');
   } catch (_) {}
 </script>
   <meta charset="UTF-8">
@@ -234,11 +233,15 @@
       } catch (_) {}
     }
 
-    function clearSession() {
+    function clearSession(clearDataCache = false) {
       currentUser = null;
       document.documentElement.classList.remove('has-session');
       try {
         sessionStorage.removeItem(AUTH_SESSION_KEY);
+        localStorage.removeItem(AUTH_SESSION_KEY);
+        if (clearDataCache) {
+          localStorage.removeItem(STORAGE_CACHE_KEY);
+        }
       } catch (_) {}
     }
 
@@ -338,7 +341,17 @@
 
     function handleLogout() {
       closeDetailModal();
-      clearSession();
+      clearSession(true);
+      rawData = [];
+      parsedTrips = [];
+      const loginForm = document.getElementById('loginForm');
+      if (loginForm) loginForm.reset();
+      const pwdInput = document.getElementById('loginPassword');
+      const toggleBtn = document.getElementById('togglePwdBtn');
+      if (pwdInput) pwdInput.type = 'password';
+      if (toggleBtn) toggleBtn.innerHTML = ICON_EYE_OPEN;
+      const errEl = document.getElementById('loginError');
+      if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
       applyAuthStateUI();
     }
 
@@ -386,13 +399,11 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      currentUser = getStoredSession();
+      clearSession(false);
+      const loginForm = document.getElementById('loginForm');
+      if (loginForm) loginForm.reset();
       applyAuthStateUI();
-      if (currentUser) {
-        fetchSheetData(false);
-      } else {
-        prewarmBackend();
-      }
+      prewarmBackend();
     });
 
     document.addEventListener('keydown', (e) => {
