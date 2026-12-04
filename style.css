@@ -2224,3 +2224,9 @@ button.logout-btn:hover {
 .modal-close .ui-icon {
   pointer-events: none;
 }
+html.has-session #loginGate {
+  display: none !important;
+}
+html.has-session #appContainer {
+  display: block !important;
+}
