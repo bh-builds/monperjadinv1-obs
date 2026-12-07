@@ -75,7 +75,7 @@
     }
 
     function prewarmPing() {
-      fetch(`${API_URL}?ping=1`, { method: 'GET', redirect: 'follow', cache: 'no-store' })
+      fetch(`${API_URL}?ping=1`, { method: 'GET', redirect: 'follow', cache: 'no-store', credentials: 'omit' })
         .catch(() => {});
     }
 
@@ -97,7 +97,7 @@
           { username, password },
           {
             skipAuth: true,
-            retries: 1,
+            retries: 2,
             onRetry: () => {
               submitBtn.innerHTML = '<div class="spinner btn-spinner"></div><span>Menghubungkan ulang...</span>';
             }

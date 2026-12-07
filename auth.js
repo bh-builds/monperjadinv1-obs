@@ -1,14 +1,14 @@
 (function (global) {
   'use strict';
 
-  const API_URL = 'https://script.google.com/macros/s/AKfycbxnKC368E18uUWsiKqy1LAT1Cpp5OChatRnMi5LAx-QkleqGzLNcj28wLufZo7nb74yNA/exec';
+  const API_URL = 'https://script.google.com/macros/s/AKfycbxOjYQDBugLop6lv9hV9XVkJN72CLDSGLkV41gRw24p9wiZjIO_hejgPzMAGO37eS8G/exec';
   const COOKIE_NAME = 'monperjadin_session';
   const SESSION_STORAGE_KEY = 'monperjadin_auth_v1';
   const DATA_CACHE_KEY = 'monperjadin_data_v3';
   const LEGACY_CACHE_KEYS = ['monperjadin_data_v2'];
   const DEFAULT_TTL_MS = 8 * 60 * 60 * 1000; // 8 hours
   const EXPIRY_BUFFER_MS = 60 * 1000;        // 60 seconds safety margin
-  const DEFAULT_TIMEOUT_MS = 12000;          // 12 seconds per attempt
+  const DEFAULT_TIMEOUT_MS = 25000;          // 25 seconds per attempt
 
   function readCookie(name) {
     try {
@@ -171,16 +171,24 @@
         body: JSON.stringify(payload),
         redirect: 'follow',
         cache: 'no-store',
+        credentials: 'omit',
         signal: controller.signal
       });
 
       if (!response.ok) {
         const httpErr = new Error('Kesalahan HTTP ' + response.status);
-        httpErr.retryable = response.status >= 500 || response.status === 429;
+        httpErr.retryable = response.status >= 500 || response.status === 429 || response.status === 408;
         throw httpErr;
       }
 
-      return await response.json();
+      const rawText = await response.text();
+      try {
+        return JSON.parse(rawText);
+      } catch (_) {
+        const parseErr = new Error('Respons server tidak valid (bukan JSON). Pastikan Web App di-deploy untuk "Anyone".');
+        parseErr.retryable = false;
+        throw parseErr;
+      }
     } catch (err) {
       if (err && err.name === 'AbortError') {
         const timeoutErr = new Error('Koneksi ke server habis waktu (timeout).');
@@ -201,7 +209,7 @@
   async function apiPost(action, extraBody, options) {
     const opts = options || {};
     const skipAuth = Boolean(opts.skipAuth);
-    const retries = Number.isInteger(opts.retries) ? opts.retries : 1;
+    const retries = Number.isInteger(opts.retries) ? opts.retries : 2;
     const timeoutMs = Number(opts.timeoutMs) || DEFAULT_TIMEOUT_MS;
     const loginPath = opts.loginPath || './login.html';
 

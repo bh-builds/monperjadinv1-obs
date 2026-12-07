@@ -217,12 +217,13 @@
     }
 
     function prewarmBackend() {
-      fetch(`${API_URL}?ping=1`, { method: 'GET', redirect: 'follow', cache: 'no-store' }).catch(() => {});
+      fetch(`${API_URL}?ping=1`, { method: 'GET', redirect: 'follow', cache: 'no-store', credentials: 'omit' }).catch(() => {});
     }
 
     window.addEventListener('DOMContentLoaded', () => {
       currentUser = window.MonAuth.requireAuth('./login.html');
       if (!currentUser) return;
+      prewarmBackend();
       renderUserBadge();
       fetchSheetData(false);
     });
@@ -320,7 +321,7 @@
           'read',
           { nocache: Boolean(forceRefresh) },
           {
-            retries: 1,
+            retries: 2,
             onRetry: () => {
               if (!cachedJson) {
                 statusEl.innerHTML = '<div class="spinner"></div><span>Menghubungkan ulang ke server...</span>';
