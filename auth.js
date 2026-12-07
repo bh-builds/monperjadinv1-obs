@@ -1,7 +1,7 @@
 (function (global) {
   'use strict';
 
-  const API_URL = 'https://script.google.com/macros/s/AKfycbxOjYQDBugLop6lv9hV9XVkJN72CLDSGLkV41gRw24p9wiZjIO_hejgPzMAGO37eS8G/exec';
+  const API_URL = 'https://script.google.com/macros/s/AKfycbwypaNQ-eE_dpd2hPZ_H3IHaKgjfy93xGT8tDmD-H0Pk4DQL8rLaMSVU7dBOrcnQySUwQ/exec';
   const COOKIE_NAME = 'monperjadin_session';
   const SESSION_STORAGE_KEY = 'monperjadin_auth_v1';
   const DATA_CACHE_KEY = 'monperjadin_data_v3';
