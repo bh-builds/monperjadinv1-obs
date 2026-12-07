@@ -75,8 +75,7 @@
     }
 
     function prewarmPing() {
-      fetch(`${API_URL}`, { method: 'GET', redirect: 'follow', cache: 'no-store', credentials: 'omit' })
-        .catch(() => {});
+      window.MonAuth.pingBackend();
     }
 
     async function handleLoginSubmit(e) {
@@ -104,13 +103,13 @@
           }
         );
 
-        if (!result || result.status !== 'success' || !result.user) {
+        if (!result || result.status !== 'success' || !result.user || !result.token) {
           throw new Error((result && result.message) || 'Username atau password salah.');
         }
 
         window.MonAuth.setSession({
           username: result.user.username,
-          password: password,
+          token: result.token,
           isAdmin: Boolean(result.user.isAdmin),
           exp: result.user.exp
         });

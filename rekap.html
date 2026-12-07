@@ -447,7 +447,7 @@
     }
 
     function prewarmBackend() {
-      fetch(`${API_URL}`, { method: 'GET', redirect: 'follow', cache: 'no-store', credentials: 'omit' }).catch(() => {});
+      window.MonAuth.pingBackend();
     }
 
     window.addEventListener('DOMContentLoaded', () => {
