@@ -44,14 +44,18 @@
     if (!rawStr) return null;
     try {
       const obj = JSON.parse(rawStr);
-      if (!obj || !obj.token || !obj.username) return null;
+      if (!obj || !obj.username) return null;
       const exp = Number(obj.exp) || 0;
       if (!exp || (Date.now() + EXPIRY_BUFFER_MS) >= exp) {
         return null;
       }
+      // Require password when isAdmin is true so Code.gs can verify auth.username & auth.password
+      if (obj.isAdmin && !obj.password) {
+        return null;
+      }
       return {
-        token: String(obj.token),
         username: String(obj.username),
+        password: obj.password ? String(obj.password) : '',
         isAdmin: Boolean(obj.isAdmin),
         exp: exp
       };
@@ -102,8 +106,8 @@
   function setSession(sessionObj) {
     const exp = Number(sessionObj.exp) || (Date.now() + DEFAULT_TTL_MS);
     const clean = {
-      token: String(sessionObj.token),
       username: String(sessionObj.username),
+      password: sessionObj.password ? String(sessionObj.password) : '',
       isAdmin: Boolean(sessionObj.isAdmin),
       exp: exp
     };
@@ -160,6 +164,80 @@
     return new Promise(resolve => setTimeout(resolve, ms));
   }
 
+  async function singleGetRead(nocache, timeoutMs) {
+    const controller = new AbortController();
+    const timerId = setTimeout(() => controller.abort(), timeoutMs || DEFAULT_TIMEOUT_MS);
+
+    try {
+      const sep = API_URL.indexOf('?') === -1 ? '?' : '&';
+      const url = nocache ? `${API_URL}${sep}nocache=1&_t=${Date.now()}` : API_URL;
+      const response = await fetch(url, {
+        method: 'GET',
+        redirect: 'follow',
+        cache: 'no-store',
+        credentials: 'omit',
+        signal: controller.signal
+      });
+
+      if (!response.ok) {
+        const httpErr = new Error('Kesalahan HTTP ' + response.status);
+        httpErr.retryable = response.status >= 500 || response.status === 429 || response.status === 408;
+        throw httpErr;
+      }
+
+      const rawText = await response.text();
+      try {
+        return JSON.parse(rawText);
+      } catch (_) {
+        const parseErr = new Error('Respons server tidak valid (bukan JSON). Pastikan Web App di-deploy untuk "Anyone".');
+        parseErr.retryable = false;
+        throw parseErr;
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        const timeoutErr = new Error('Koneksi ke server habis waktu (timeout).');
+        timeoutErr.retryable = true;
+        throw timeoutErr;
+      }
+      if (err instanceof TypeError) {
+        const netErr = new Error('Koneksi terputus saat menghubungi server.');
+        netErr.retryable = true;
+        throw netErr;
+      }
+      throw err;
+    } finally {
+      clearTimeout(timerId);
+    }
+  }
+
+  async function apiGetRead(nocache, options) {
+    const opts = options || {};
+    const retries = Number.isInteger(opts.retries) ? opts.retries : 2;
+    const timeoutMs = Number(opts.timeoutMs) || DEFAULT_TIMEOUT_MS;
+    const loginPath = opts.loginPath || './login.html';
+
+    const session = requireAuth(loginPath);
+    if (!session) {
+      const authErr = new Error('Sesi berakhir. Silakan masuk kembali.');
+      authErr.code = 'AUTH_EXPIRED';
+      throw authErr;
+    }
+
+    let attempt = 0;
+    while (true) {
+      try {
+        return await singleGetRead(Boolean(nocache), timeoutMs);
+      } catch (err) {
+        if (!err || !err.retryable || attempt >= retries) throw err;
+        attempt += 1;
+        if (typeof opts.onRetry === 'function') {
+          try { opts.onRetry(attempt); } catch (_) {}
+        }
+        await sleep(550 * attempt);
+      }
+    }
+  }
+
   async function singlePostRequest(payload, timeoutMs) {
     const controller = new AbortController();
     const timerId = setTimeout(() => controller.abort(), timeoutMs || DEFAULT_TIMEOUT_MS);
@@ -213,6 +291,10 @@
     const timeoutMs = Number(opts.timeoutMs) || DEFAULT_TIMEOUT_MS;
     const loginPath = opts.loginPath || './login.html';
 
+    if (action === 'read') {
+      return apiGetRead(extraBody && extraBody.nocache, opts);
+    }
+
     let payload = Object.assign({ action: action }, extraBody || {});
 
     if (!skipAuth) {
@@ -222,7 +304,10 @@
         authErr.code = 'AUTH_EXPIRED';
         throw authErr;
       }
-      payload.token = session.token;
+      payload.auth = {
+        username: session.username,
+        password: session.password
+      };
     }
 
     let attempt = 0;
@@ -267,6 +352,7 @@
     requireAuth: requireAuth,
     redirectIfAuthenticated: redirectIfAuthenticated,
     logout: logout,
+    apiGetRead: apiGetRead,
     apiPost: apiPost
   };
 })(window);

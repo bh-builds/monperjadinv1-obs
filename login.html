@@ -75,7 +75,7 @@
     }
 
     function prewarmPing() {
-      fetch(`${API_URL}?ping=1`, { method: 'GET', redirect: 'follow', cache: 'no-store', credentials: 'omit' })
+      fetch(`${API_URL}`, { method: 'GET', redirect: 'follow', cache: 'no-store', credentials: 'omit' })
         .catch(() => {});
     }
 
@@ -104,16 +104,41 @@
           }
         );
 
-        if (!result || result.status !== 'success' || !result.user || !result.token) {
+        if (!result || result.status !== 'success' || !result.user) {
           throw new Error((result && result.message) || 'Username atau password salah.');
         }
 
         window.MonAuth.setSession({
-          token: result.token,
           username: result.user.username,
+          password: password,
           isAdmin: Boolean(result.user.isAdmin),
           exp: result.user.exp
         });
+
+        if (result.payload && result.payload.status === 'success' && Array.isArray(result.payload.data)) {
+          try {
+            const list = result.payload.data;
+            const normalized = result.payload.compact
+              ? list.map((r, idx) => ({
+                  no: r[0] || '',
+                  nama: r[1] || '',
+                  nip: r[2] || '',
+                  berangkat: r[3] || '',
+                  pulang: r[4] || '',
+                  durasi: Number(r[5]) || 0,
+                  uh: Number(r[6]) || 0,
+                  transport: Number(r[7]) || 0,
+                  penginapan: Number(r[8]) || 0,
+                  representatif: Number(r[9]) || 0,
+                  lokus: r[10] || '',
+                  total: Number(r[11]) || 0,
+                  helperMonth: r[12] || '',
+                  rowIndex: Number(r[13]) || (idx + 2)
+                }))
+              : list;
+            localStorage.setItem(window.MonAuth.DATA_CACHE_KEY, JSON.stringify(normalized));
+          } catch (_) {}
+        }
 
         window.location.replace('./rekap.html');
       } catch (err) {
