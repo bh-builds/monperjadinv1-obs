@@ -145,6 +145,9 @@
     </div>
   </div>
 
+  <!-- Toast Notification -->
+  <div class="toast-banner" id="toastBanner" role="status" aria-live="polite"></div>
+
   <script>
     const API_URL = window.MonAuth.API_URL;
     const STORAGE_CACHE_KEY = window.MonAuth.DATA_CACHE_KEY;
@@ -154,6 +157,8 @@
     let parsedTrips = [];
     let viewMode = 'daily';
     let activeDate = normalizeDate(new Date());
+    let isFetchingSheet = false;
+    let toastTimer = null;
 
     const MONTHS_ID = [
       'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
@@ -187,27 +192,19 @@
       window.MonAuth.logout('./login.html');
     }
 
+    function showToast(message, type = 'info') {
+      const toast = document.getElementById('toastBanner');
+      if (!toast) return;
+      toast.textContent = message;
+      toast.className = `toast-banner show ${type}`;
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 3600);
+    }
+
     function normalizePayload(result) {
-      const list = result && Array.isArray(result.data) ? result.data : [];
-      if (result && result.compact) {
-        return list.map((r, idx) => ({
-          no: r[0] || '',
-          nama: r[1] || '',
-          nip: r[2] || '',
-          berangkat: r[3] || '',
-          pulang: r[4] || '',
-          durasi: Number(r[5]) || 0,
-          uh: Number(r[6]) || 0,
-          transport: Number(r[7]) || 0,
-          penginapan: Number(r[8]) || 0,
-          representatif: Number(r[9]) || 0,
-          lokus: r[10] || '',
-          total: Number(r[11]) || 0,
-          helperMonth: r[12] || '',
-          rowIndex: Number(r[13]) || (idx + 2)
-        }));
-      }
-      return list;
+      return window.MonAuth.normalizePayload(result);
     }
 
     function hydrateCalendar(rows) {
@@ -216,20 +213,17 @@
       renderView();
     }
 
-    function prewarmBackend() {
-      window.MonAuth.pingBackend();
-    }
-
     window.addEventListener('DOMContentLoaded', () => {
       currentUser = window.MonAuth.requireAuth('./login.html');
       if (!currentUser) return;
-      prewarmBackend();
       renderUserBadge();
       fetchSheetData(false);
     });
 
     window.addEventListener('pageshow', () => {
       currentUser = window.MonAuth.requireAuth('./login.html');
+      const refreshBtn = document.getElementById('refreshBtn');
+      if (refreshBtn && !isFetchingSheet) refreshBtn.disabled = false;
     });
 
     document.addEventListener('keydown', (e) => {
@@ -280,6 +274,8 @@
     }
 
     async function fetchSheetData(forceRefresh = false) {
+      if (isFetchingSheet) return;
+
       const statusEl = document.getElementById('status');
       const calContainer = document.getElementById('calendarContainer');
       const dailyContainer = document.getElementById('dailyContainer');
@@ -287,17 +283,20 @@
       const refreshBtn = document.getElementById('refreshBtn');
 
       let cachedJson = null;
+      let hasValidCache = false;
       if (!forceRefresh) {
         try {
           cachedJson = localStorage.getItem(STORAGE_CACHE_KEY);
           if (cachedJson) {
             const cachedRows = JSON.parse(cachedJson);
-            if (Array.isArray(cachedRows)) {
+            if (Array.isArray(cachedRows) && cachedRows.length > 0) {
+              hasValidCache = true;
               hydrateCalendar(cachedRows);
               statusEl.style.display = 'none';
               kpiStrip.style.display = '';
             } else {
               cachedJson = null;
+              localStorage.removeItem(STORAGE_CACHE_KEY);
             }
           }
         } catch (_) {
@@ -306,7 +305,7 @@
         }
       }
 
-      if (!cachedJson) {
+      if (!hasValidCache) {
         statusEl.style.display = 'flex';
         statusEl.innerHTML = '<div class="spinner"></div><span>Memuat data kalender...</span>';
         calContainer.style.display = 'none';
@@ -314,6 +313,7 @@
         kpiStrip.style.display = 'none';
       }
 
+      isFetchingSheet = true;
       refreshBtn.disabled = true;
 
       try {
@@ -321,10 +321,10 @@
           'read',
           { nocache: Boolean(forceRefresh) },
           {
-            retries: 2,
-            onRetry: () => {
-              if (!cachedJson) {
-                statusEl.innerHTML = '<div class="spinner"></div><span>Menghubungkan ulang ke server...</span>';
+            retries: 3,
+            onRetry: (attempt) => {
+              if (!hasValidCache) {
+                statusEl.innerHTML = `<div class="spinner"></div><span>Menghubungkan ulang ke server (${attempt}/3)...</span>`;
               }
             }
           }
@@ -336,20 +336,26 @@
         const freshRows = normalizePayload(result);
         const freshJson = JSON.stringify(freshRows);
 
-        if (freshJson !== cachedJson) {
+        if (freshRows.length > 0) {
           try {
             localStorage.setItem(STORAGE_CACHE_KEY, freshJson);
           } catch (_) {}
+        }
+
+        if (freshJson !== cachedJson || !hasValidCache) {
           hydrateCalendar(freshRows);
         }
 
         statusEl.style.display = 'none';
         kpiStrip.style.display = '';
       } catch (err) {
-        if (!cachedJson) {
-          statusEl.innerHTML = `<span style="color:#dc2626;">Gagal memuat data: ${escapeHtml(err.message)}. Pastikan Web App Apps Script sudah di-deploy dengan akses "Anyone".</span>`;
+        if (!hasValidCache) {
+          statusEl.innerHTML = `<span style="color:#dc2626;">Gagal memuat data: ${escapeHtml(err.message)}</span><button type="button" class="refresh-btn status-retry-btn" onclick="fetchSheetData(true)">Coba Lagi</button>`;
+        } else {
+          showToast(`Gagal memperbarui data terbaru (${err.message}). Menampilkan data tersimpan.`, 'warning');
         }
       } finally {
+        isFetchingSheet = false;
         refreshBtn.disabled = false;
       }
     }

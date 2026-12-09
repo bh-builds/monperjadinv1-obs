@@ -7,9 +7,26 @@
   const LEGACY_SESSION_KEYS = ['monperjadin_auth_v1'];
   const DATA_CACHE_KEY = 'monperjadin_data_v3';
   const LEGACY_CACHE_KEYS = ['monperjadin_data_v2'];
+  const PING_THROTTLE_KEY = 'monperjadin_last_ping_ts';
+  const PING_COOLDOWN_MS = 15000;            // Prevent spamming concurrent ping GETs
   const DEFAULT_TTL_MS = 8 * 60 * 60 * 1000; // 8 hours
   const EXPIRY_BUFFER_MS = 60 * 1000;        // 60 seconds safety margin
-  const DEFAULT_TIMEOUT_MS = 25000;          // 25 seconds per attempt
+  const DEFAULT_TIMEOUT_MS = 25000;
+  const ATTEMPT_TIMEOUTS_MS = [16000, 24000, 30000, 32000];
+
+  const MONTH_ORDER = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+  ];
+
+  const MONTH_EN_TO_IDX = {
+    jan: 0, feb: 1, mar: 2, apr: 3, mei: 4, may: 4,
+    jun: 5, jul: 6, agu: 7, aug: 7, sep: 8, okt: 9, oct: 9,
+    nov: 10, des: 11, dec: 11
+  };
+
+  let activePingController = null;
+  let inFlightReadPromise = null;
 
   function readCookie(name) {
     try {
@@ -166,6 +183,7 @@
   }
 
   function logout(loginPath) {
+    abortPing();
     clearSession(true);
     global.location.replace(loginPath || './login.html');
   }
@@ -174,21 +192,116 @@
     return new Promise(resolve => setTimeout(resolve, ms));
   }
 
+  function abortPing() {
+    if (activePingController) {
+      try {
+        activePingController.abort();
+      } catch (_) {}
+      activePingController = null;
+    }
+  }
+
   function pingBackend() {
     try {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+      if (activePingController) return;
+
+      const now = Date.now();
+      try {
+        const lastPing = Number(sessionStorage.getItem(PING_THROTTLE_KEY)) || 0;
+        if (now - lastPing < PING_COOLDOWN_MS) return;
+        sessionStorage.setItem(PING_THROTTLE_KEY, String(now));
+      } catch (_) {}
+
+      const controller = new AbortController();
+      activePingController = controller;
+      const timerId = setTimeout(() => {
+        if (activePingController === controller) activePingController = null;
+        try { controller.abort(); } catch (_) {}
+      }, 12000);
+
       const sep = API_URL.indexOf('?') === -1 ? '?' : '&';
-      fetch(`${API_URL}${sep}ping=1`, {
+      fetch(`${API_URL}${sep}ping=1&_t=${now}`, {
         method: 'GET',
         redirect: 'follow',
         cache: 'no-store',
-        credentials: 'omit'
-      }).catch(() => {});
+        credentials: 'omit',
+        signal: controller.signal
+      })
+        .catch(() => {})
+        .finally(() => {
+          clearTimeout(timerId);
+          if (activePingController === controller) activePingController = null;
+        });
     } catch (_) {}
   }
 
+  function deriveMonthFromDateStr(str) {
+    if (!str) return '';
+    const s = String(str).trim();
+    const iso = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+    if (iso) return MONTH_ORDER[Number(iso[2]) - 1] || '';
+    const dmy = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+    if (dmy) return MONTH_ORDER[Number(dmy[2]) - 1] || '';
+    const txt = s.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/);
+    if (txt) {
+      const prefix = txt[2].toLowerCase().slice(0, 3);
+      if (prefix in MONTH_EN_TO_IDX) return MONTH_ORDER[MONTH_EN_TO_IDX[prefix]] || '';
+    }
+    return '';
+  }
+
+  function normalizePayload(result) {
+    const list = result && Array.isArray(result.data) ? result.data : [];
+    if (result && result.compact) {
+      return list.map((r, idx) => {
+        const berangkat = r[3] || '';
+        return {
+          no: r[0] || '',
+          nama: r[1] || '',
+          nip: r[2] || '',
+          berangkat: berangkat,
+          pulang: r[4] || '',
+          durasi: Number(r[5]) || 0,
+          uh: Number(r[6]) || 0,
+          transport: Number(r[7]) || 0,
+          penginapan: Number(r[8]) || 0,
+          representatif: Number(r[9]) || 0,
+          lokus: r[10] || '',
+          total: Number(r[11]) || 0,
+          helperMonth: r[12] || deriveMonthFromDateStr(berangkat),
+          rowIndex: Number(r[13]) || (idx + 2)
+        };
+      });
+    }
+    return list.map((row, idx) => ({
+      ...row,
+      helperMonth: row.helperMonth || deriveMonthFromDateStr(row.berangkat),
+      rowIndex: Number(row.rowIndex) || (idx + 2)
+    }));
+  }
+
+  function getTimeoutForAttempt(attempt, customTimeoutMs) {
+    if (customTimeoutMs) return customTimeoutMs;
+    return ATTEMPT_TIMEOUTS_MS[Math.min(attempt, ATTEMPT_TIMEOUTS_MS.length - 1)] || DEFAULT_TIMEOUT_MS;
+  }
+
+  function getRetryDelayMs(attempt) {
+    const base = [750, 1600, 2600][Math.min(attempt - 1, 2)] || 2600;
+    const jitter = Math.floor(Math.random() * 250);
+    return base + jitter;
+  }
+
   async function singlePostRequest(payload, timeoutMs) {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      const offlineErr = new Error('Tidak ada koneksi internet. Periksa jaringan Anda lalu coba lagi.');
+      offlineErr.retryable = true;
+      throw offlineErr;
+    }
+
     const controller = new AbortController();
-    const timerId = setTimeout(() => controller.abort(), timeoutMs || DEFAULT_TIMEOUT_MS);
+    const effectiveTimeout = timeoutMs || DEFAULT_TIMEOUT_MS;
+    const timerId = setTimeout(() => controller.abort(), effectiveTimeout);
 
     try {
       const response = await fetch(API_URL, {
@@ -198,21 +311,35 @@
         redirect: 'follow',
         cache: 'no-store',
         credentials: 'omit',
+        keepalive: false,
         signal: controller.signal
       });
 
       if (!response.ok) {
         const httpErr = new Error('Kesalahan HTTP ' + response.status);
-        httpErr.retryable = response.status >= 500 || response.status === 429 || response.status === 408;
+        httpErr.retryable = response.status >= 500 || response.status === 429 || response.status === 408 || response.status === 0;
         throw httpErr;
       }
 
       const rawText = await response.text();
+      const trimmed = (rawText || '').trim();
+      if (!trimmed) {
+        const emptyErr = new Error('Respons server kosong. Mencoba menghubungkan ulang...');
+        emptyErr.retryable = true;
+        throw emptyErr;
+      }
+
       try {
-        return JSON.parse(rawText);
+        return JSON.parse(trimmed);
       } catch (_) {
-        const parseErr = new Error('Respons server tidak valid (bukan JSON). Pastikan Web App di-deploy untuk "Anyone".');
-        parseErr.retryable = false;
+        const isLoginPage = /accounts\.google\.com|ServiceLogin/i.test(trimmed);
+        const parseErr = new Error(
+          isLoginPage
+            ? 'Akses Web App ditolak oleh Google. Pastikan Web App Apps Script di-deploy dengan akses "Anyone".'
+            : 'Respons server sementara tidak valid (bukan JSON). Pastikan Web App di-deploy untuk "Anyone".'
+        );
+        // Transient GAS gateway/cold-start HTML pages often resolve on retry
+        parseErr.retryable = !isLoginPage;
         throw parseErr;
       }
     } catch (err) {
@@ -232,28 +359,16 @@
     }
   }
 
-  async function apiPost(action, extraBody, options) {
-    const opts = options || {};
+  async function executeWithRetry(payload, opts) {
+    const retries = Number.isInteger(opts.retries) ? opts.retries : 3;
+    const customTimeoutMs = Number(opts.timeoutMs) || 0;
     const skipAuth = Boolean(opts.skipAuth);
-    const retries = Number.isInteger(opts.retries) ? opts.retries : 2;
-    const timeoutMs = Number(opts.timeoutMs) || DEFAULT_TIMEOUT_MS;
     const loginPath = opts.loginPath || './login.html';
-
-    let payload = Object.assign({ action: action }, extraBody || {});
-
-    if (!skipAuth) {
-      const session = requireAuth(loginPath);
-      if (!session) {
-        const authErr = new Error('Sesi berakhir. Silakan masuk kembali.');
-        authErr.code = 'AUTH_EXPIRED';
-        throw authErr;
-      }
-      payload.token = session.token;
-    }
 
     let attempt = 0;
     while (true) {
       try {
+        const timeoutMs = getTimeoutForAttempt(attempt, customTimeoutMs);
         const result = await singlePostRequest(payload, timeoutMs);
         if (!skipAuth && result && result.code === 'AUTH_EXPIRED') {
           logout(loginPath);
@@ -267,11 +382,50 @@
         if (!err || !err.retryable || attempt >= retries) throw err;
         attempt += 1;
         if (typeof opts.onRetry === 'function') {
-          try { opts.onRetry(attempt); } catch (_) {}
+          try { opts.onRetry(attempt, err); } catch (_) {}
         }
-        await sleep(550 * attempt);
+        await sleep(getRetryDelayMs(attempt));
       }
     }
+  }
+
+  async function apiPost(action, extraBody, options) {
+    const opts = options || {};
+    const skipAuth = Boolean(opts.skipAuth);
+    const loginPath = opts.loginPath || './login.html';
+
+    // Cancel any background prewarm ping so it does not compete with live requests
+    abortPing();
+
+    const payload = Object.assign({ action: action }, extraBody || {});
+
+    if (!skipAuth) {
+      const session = requireAuth(loginPath);
+      if (!session) {
+        const authErr = new Error('Sesi berakhir. Silakan masuk kembali.');
+        authErr.code = 'AUTH_EXPIRED';
+        throw authErr;
+      }
+      payload.token = session.token;
+    }
+
+    // Deduplicate concurrent 'read' calls so parallel triggers don't collide on GAS
+    if (action === 'read' && !payload.nocache && inFlightReadPromise) {
+      return inFlightReadPromise;
+    }
+
+    const reqPromise = executeWithRetry(payload, opts);
+
+    if (action === 'read' && !payload.nocache) {
+      inFlightReadPromise = reqPromise.finally(() => {
+        if (inFlightReadPromise === reqPromise) {
+          inFlightReadPromise = null;
+        }
+      });
+      return inFlightReadPromise;
+    }
+
+    return reqPromise;
   }
 
   async function apiGetRead(nocache, options) {
@@ -298,6 +452,9 @@
     redirectIfAuthenticated: redirectIfAuthenticated,
     logout: logout,
     pingBackend: pingBackend,
+    abortPing: abortPing,
+    normalizePayload: normalizePayload,
+    deriveMonthFromDateStr: deriveMonthFromDateStr,
     apiGetRead: apiGetRead,
     apiPost: apiPost
   };

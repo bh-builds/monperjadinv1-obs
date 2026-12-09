@@ -1155,6 +1155,7 @@ tr.grand-total-row td.sticky-col-1 {
    ========================================================================== */
 #status {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 10px;
@@ -1162,6 +1163,12 @@ tr.grand-total-row td.sticky-col-1 {
   color: var(--text-muted);
   padding: 48px 20px;
   text-align: center;
+}
+
+.status-retry-btn {
+  padding: 5px 12px !important;
+  min-height: 30px !important;
+  font-size: 12px !important;
 }
 
 .spinner {

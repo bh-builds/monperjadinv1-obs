@@ -74,21 +74,32 @@
       }
     }
 
+    let isLoggingIn = false;
+
     function prewarmPing() {
       window.MonAuth.pingBackend();
     }
 
     async function handleLoginSubmit(e) {
       e.preventDefault();
+      if (isLoggingIn) return;
+
       const username = document.getElementById('loginUsername').value.trim();
       const password = document.getElementById('loginPassword').value;
       const errorEl = document.getElementById('loginError');
       const submitBtn = document.getElementById('loginSubmitBtn');
 
+      isLoggingIn = true;
       errorEl.style.display = 'none';
       errorEl.textContent = '';
       submitBtn.disabled = true;
       submitBtn.innerHTML = '<div class="spinner btn-spinner"></div><span>Memverifikasi...</span>';
+
+      const slowNoticeTimer = setTimeout(() => {
+        if (isLoggingIn) {
+          submitBtn.innerHTML = '<div class="spinner btn-spinner"></div><span>Menghubungkan ke server...</span>';
+        }
+      }, 4500);
 
       try {
         const result = await window.MonAuth.apiPost(
@@ -96,9 +107,9 @@
           { username, password },
           {
             skipAuth: true,
-            retries: 2,
-            onRetry: () => {
-              submitBtn.innerHTML = '<div class="spinner btn-spinner"></div><span>Menghubungkan ulang...</span>';
+            retries: 3,
+            onRetry: (attempt) => {
+              submitBtn.innerHTML = `<div class="spinner btn-spinner"></div><span>Menghubungkan ulang (${attempt}/3)...</span>`;
             }
           }
         );
@@ -116,26 +127,10 @@
 
         if (result.payload && result.payload.status === 'success' && Array.isArray(result.payload.data)) {
           try {
-            const list = result.payload.data;
-            const normalized = result.payload.compact
-              ? list.map((r, idx) => ({
-                  no: r[0] || '',
-                  nama: r[1] || '',
-                  nip: r[2] || '',
-                  berangkat: r[3] || '',
-                  pulang: r[4] || '',
-                  durasi: Number(r[5]) || 0,
-                  uh: Number(r[6]) || 0,
-                  transport: Number(r[7]) || 0,
-                  penginapan: Number(r[8]) || 0,
-                  representatif: Number(r[9]) || 0,
-                  lokus: r[10] || '',
-                  total: Number(r[11]) || 0,
-                  helperMonth: r[12] || '',
-                  rowIndex: Number(r[13]) || (idx + 2)
-                }))
-              : list;
-            localStorage.setItem(window.MonAuth.DATA_CACHE_KEY, JSON.stringify(normalized));
+            const normalized = window.MonAuth.normalizePayload(result.payload);
+            if (normalized.length > 0) {
+              localStorage.setItem(window.MonAuth.DATA_CACHE_KEY, JSON.stringify(normalized));
+            }
           } catch (_) {}
         }
 
@@ -145,6 +140,9 @@
         errorEl.style.display = 'block';
         submitBtn.disabled = false;
         submitBtn.innerHTML = '<span>Masuk</span>';
+      } finally {
+        clearTimeout(slowNoticeTimer);
+        isLoggingIn = false;
       }
     }
 
